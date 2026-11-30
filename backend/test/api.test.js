@@ -286,3 +286,128 @@ test('/admin: phục vụ trang quản trị tĩnh với header chặt, không l
   assert.equal((await t.call('/api/admin/rsvps')).status, 401); // trang là giao diện, dữ liệu vẫn sau khoá
   t.close();
 });
+
+/* ---------- Mừng cưới (khách tự báo đã chuyển khoản) ---------- */
+const giftBody = (over = {}) => ({ site: SITE, couple: 'Minh Khôi & Ngọc Hân', recipient: 'groom', name: 'Bác Hai', amount: 500000, message: 'Mừng hai cháu trăm năm hạnh phúc', ...over });
+
+test('mừng cưới: khách báo → admin thấy đủ tên/số tiền/lời nhắn; công khai không lộ; đối chiếu bật/tắt; CSV đúng', async () => {
+  const t = await boot();
+  const AUTH = { 'X-Admin-Key': 'khoa-test' };
+  const postGift = (body, headers = {}) => t.call('/api/gifts', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const r1 = await postGift(giftBody());
+  assert.equal(r1.status, 201);
+  const saved = await r1.json();
+  assert.equal(saved.ok, true);
+  assert.ok(Number.isInteger(saved.id) && !Number.isNaN(Date.parse(saved.createdAt)));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await postGift(giftBody({ name: 'Chị Ba', amount: undefined, recipient: 'bride', message: '' }))).status, 201, 'số tiền & lời nhắn là tuỳ chọn');
+
+  const list = await t.call('/api/admin/gifts', { headers: AUTH });
+  assert.equal(list.status, 200);
+  assert.equal(list.headers.get('cache-control'), 'no-store');
+  const data = await list.json();
+  assert.equal(data.total, 2);
+  assert.deepEqual(data.gifts.map((g) => g.name), ['Chị Ba', 'Bác Hai']);
+  assert.deepEqual(data.gifts[1], { id: saved.id, site: SITE, couple: 'Minh Khôi & Ngọc Hân', recipient: 'groom', name: 'Bác Hai', amount: 500000, message: 'Mừng hai cháu trăm năm hạnh phúc', reconciled: false, createdAt: saved.createdAt });
+  assert.equal(data.gifts[0].amount, null);
+
+  // không lộ ra API công khai và không lẫn vào RSVP
+  assert.deepEqual((await (await t.call('/api/wishes?site=' + SITE)).json()).wishes, []);
+  assert.equal((await (await t.call('/api/admin/rsvps', { headers: AUTH })).json()).total, 0);
+  assert.equal((await t.call('/api/gifts')).status, 404, 'không có API công khai để đọc lại');
+
+  // đối chiếu
+  const patch = (id, body, headers = AUTH) => t.call('/api/admin/gifts/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  assert.equal((await patch(saved.id, { reconciled: true })).status, 200);
+  const after = (await (await t.call('/api/admin/gifts', { headers: AUTH })).json()).gifts;
+  assert.equal(after.find((g) => g.id === saved.id).reconciled, true);
+  assert.equal(after.find((g) => g.id !== saved.id).reconciled, false);
+  assert.equal((await patch(saved.id, { reconciled: false })).status, 200);
+  assert.equal((await patch(saved.id, { reconciled: 'yes' })).status, 400);
+  assert.equal((await patch(saved.id, {})).status, 400);
+  assert.equal((await patch('abc', { reconciled: true })).status, 400);
+  assert.equal((await patch(999999, { reconciled: true })).status, 404);
+  assert.equal((await patch(saved.id, { reconciled: true }, {})).status, 401, 'không khoá → 401');
+  assert.equal((await patch(saved.id, { reconciled: true }, { 'X-Admin-Key': 'sai' })).status, 401);
+  assert.equal((await t.call('/api/admin/gifts')).status, 401);
+  assert.equal((await t.call('/api/admin/gifts?format=csv')).status, 401);
+
+  // lọc theo thiệp + CSV
+  assert.equal((await (await t.call('/api/admin/gifts?site=groom:khac', { headers: AUTH })).json()).total, 0);
+  assert.equal((await t.call('/api/admin/gifts?site=%3Cx%3E', { headers: AUTH })).status, 400);
+  const csv = await t.call('/api/admin/gifts?format=csv', { headers: AUTH });
+  assert.match(csv.headers.get('content-type'), /text\/csv/);
+  assert.match(csv.headers.get('content-disposition'), /mung-cuoi\.csv/);
+  const bytes = new Uint8Array(await csv.arrayBuffer());
+  assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF], 'có BOM UTF-8 để Excel đọc đúng tiếng Việt');
+  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes).replace(/^\uFEFF/, '');
+  const lines = text.trim().split('\r\n');
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], 'Thời gian (UTC),Thiệp,Họ tên,Người nhận,Số tiền khách khai (VND),Lời nhắn,Đối chiếu sao kê');
+  assert.match(lines[2], /Bác Hai,Chú rể,500000,Mừng hai cháu trăm năm hạnh phúc,Chưa$/);
+  assert.match(lines[1], /Chị Ba,Cô dâu,,,Chưa$/, 'không ghi tiền/lời nhắn → ô trống');
+  t.close();
+});
+
+test('mừng cưới: validate chặt, sai dữ liệu → 400 và không lưu gì; CSV chặn công thức độc hại', async () => {
+  const t = await boot();
+  const AUTH = { 'X-Admin-Key': 'khoa-test' };
+  const postGift = (body, raw) => t.call('/api/gifts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw || JSON.stringify(body) });
+  const cases = [
+    [{ name: '   ' }, 'name'],
+    [{ name: undefined }, 'name'],
+    [{ name: 'x'.repeat(61) }, 'name'],
+    [{ name: 123 }, 'name'],
+    [{ message: 'y'.repeat(301) }, 'message'],
+    [{ message: 5 }, 'message'],
+    [{ amount: 0 }, 'amount'],
+    [{ amount: -1000 }, 'amount'],
+    [{ amount: 1.5 }, 'amount'],
+    [{ amount: '500000' }, 'amount'],
+    [{ amount: 10_000_000_001 }, 'amount'],
+    [{ amount: Number.MAX_SAFE_INTEGER }, 'amount'],
+    [{ recipient: 'both' }, 'recipient'],
+    [{ recipient: undefined }, 'recipient'],
+    [{ site: 'khong-hop-le' }, 'site'],
+    [{ site: undefined }, 'site'],
+    [{ site: 'groom:minh-khoi', recipient: 'bride' }, 'recipient'],
+    [{ site: 'bride:ngoc-han', recipient: 'groom' }, 'recipient'],
+    [{ couple: 'z'.repeat(121) }, 'couple'],
+  ];
+  for (const [over, field] of cases) {
+    const res = await postGift(giftBody(over));
+    assert.equal(res.status, 400, JSON.stringify(over));
+    assert.ok((await res.json()).details[field], `phải báo lỗi ở trường ${field}: ${JSON.stringify(over)}`);
+  }
+  for (const raw of ['{', '[]', 'null', '"x"']) assert.equal((await postGift(null, raw)).status, 400, raw);
+  assert.equal((await (await t.call('/api/admin/gifts', { headers: AUTH })).json()).total, 0, 'không dòng nào được lưu');
+
+  // hợp lệ ở biên: thiệp một bên đúng người nhận; amount = trần; null được phép; trường lạ bị bỏ qua
+  assert.equal((await postGift(giftBody({ site: 'groom:minh-khoi', recipient: 'groom', amount: 10_000_000_000 }))).status, 201);
+  assert.equal((await postGift(giftBody({ site: 'bride:ngoc-han', recipient: 'bride', amount: null }))).status, 201);
+  assert.equal((await postGift(giftBody({ reconciled: true, id: 1, createdAt: '2000-01-01T00:00:00.000Z' }))).status, 201);
+  const gifts = (await (await t.call('/api/admin/gifts', { headers: AUTH })).json()).gifts;
+  assert.equal(gifts.length, 3);
+  const extra = gifts.find((g) => g.site === SITE);
+  assert.equal(extra.reconciled, false, 'khách không tự đánh dấu đã đối chiếu được');
+  assert.notEqual(extra.createdAt, '2000-01-01T00:00:00.000Z', 'giờ do server quyết định');
+  assert.equal(extra.id > 1 || gifts.length === 3, true);
+
+  // công thức độc hại trong tên/lời nhắn bị vô hiệu khi xuất CSV
+  await postGift(giftBody({ name: '=HYPERLINK("http://x")', message: '+cmd|calc' }));
+  const text = await (await t.call('/api/admin/gifts?format=csv', { headers: AUTH })).text();
+  assert.match(text, /"'=HYPERLINK\(""http:\/\/x""\)"/);
+  assert.match(text, /'\+cmd\|calc/);
+  t.close();
+});
+
+test('mừng cưới: có giới hạn tốc độ (429) và dùng chung quy tắc với RSVP', async () => {
+  const t = await boot({ rateLimit: { windowMs: 60000, postsPerWindow: 2 } });
+  const postGift = () => t.call('/api/gifts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(giftBody()) });
+  assert.equal((await postGift()).status, 201);
+  assert.equal((await postGift()).status, 201);
+  const res = await postGift();
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).error, 'rate_limited');
+  t.close();
+});

@@ -15,7 +15,18 @@ const CSV_COLUMNS = [
   { header: 'Trạng thái lời chúc', value: (r) => (!r.message ? '' : r.approved ? 'Đã duyệt' : 'Chờ duyệt') },
 ];
 
-/** API quản trị cho cô dâu chú rể: danh sách RSVP (JSON/CSV), thống kê, duyệt/ẩn lời chúc. Cần ADMIN_KEY. */
+const GIFT_RECIPIENT = { groom: 'Chú rể', bride: 'Cô dâu' };
+const GIFT_CSV_COLUMNS = [
+  { header: 'Thời gian (UTC)', value: (r) => r.createdAt },
+  { header: 'Thiệp', value: (r) => r.site },
+  { header: 'Họ tên', value: (r) => r.name },
+  { header: 'Người nhận', value: (r) => GIFT_RECIPIENT[r.recipient] || r.recipient },
+  { header: 'Số tiền khách khai (VND)', value: (r) => (r.amount === null ? '' : r.amount) },
+  { header: 'Lời nhắn', value: (r) => r.message },
+  { header: 'Đối chiếu sao kê', value: (r) => (r.reconciled ? 'Đã khớp' : 'Chưa') },
+];
+
+/** API quản trị cho cô dâu chú rể: danh sách RSVP và mừng cưới (JSON/CSV), thống kê, duyệt/ẩn lời chúc, đánh dấu đã đối chiếu. Cần ADMIN_KEY. */
 module.exports = function adminRoutes({ repo, config }) {
   const router = Router();
   router.use('/admin', adminAuth(config.adminKey));
@@ -48,6 +59,31 @@ module.exports = function adminRoutes({ repo, config }) {
     if (!(await repo.setApproved(id, body.approved))) return res.status(404).json({ error: 'not_found', message: 'Không có dòng phản hồi này.' });
     res.set('Cache-Control', 'no-store');
     return res.json({ ok: true, id, approved: body.approved });
+  });
+
+  /** GET /api/admin/gifts[?site=…][&format=csv] — các lượt khách báo đã chuyển khoản mừng cưới (tự khai, chưa phải xác nhận của ngân hàng). */
+  router.get('/admin/gifts', async (req, res) => {
+    const filter = siteFilter(req, res); if (!filter) return undefined;
+    const rows = await repo.listGifts(filter.site);
+    res.set('Cache-Control', 'no-store');
+    if (req.query.format === 'csv') {
+      res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mung-cuoi.csv"' });
+      return res.send(toCsv(rows, GIFT_CSV_COLUMNS));
+    }
+    return res.json({ total: rows.length, gifts: rows });
+  });
+
+  /** PATCH /api/admin/gifts/:id  {"reconciled": true|false} — đánh dấu đã đối chiếu với sao kê ngân hàng (hoặc bỏ đánh dấu). */
+  router.patch('/admin/gifts/:id', async (req, res) => {
+    if (!/^[1-9]\d{0,15}$/.test(req.params.id)) return res.status(400).json({ error: 'validation_error', message: 'id phải là số nguyên dương.' });
+    const body = req.body;
+    if (!body || typeof body !== 'object' || typeof body.reconciled !== 'boolean') {
+      return res.status(400).json({ error: 'validation_error', message: 'Thiếu reconciled (true hoặc false).' });
+    }
+    const id = Number(req.params.id);
+    if (!(await repo.setGiftReconciled(id, body.reconciled))) return res.status(404).json({ error: 'not_found', message: 'Không có lượt mừng cưới này.' });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, id, reconciled: body.reconciled });
   });
 
   router.get('/admin/summary', async (req, res) => {

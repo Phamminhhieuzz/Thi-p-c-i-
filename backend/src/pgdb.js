@@ -22,6 +22,19 @@ const MIGRATIONS = [
    CREATE INDEX idx_rsvps_site_created ON rsvps (site, created_at DESC);`,
   /* v2: duyệt lời chúc trước khi hiện công khai. FALSE = chờ duyệt (mặc định, cả các dòng đã có sẵn), TRUE = đã duyệt. */
   `ALTER TABLE rsvps ADD COLUMN approved BOOLEAN NOT NULL DEFAULT FALSE;`,
+  /* v3: khách báo đã chuyển khoản mừng cưới (tự khai) — cùng cấu trúc với bản SQLite. amount = số tiền đồng, NULL nếu khách không ghi. */
+  `CREATE TABLE gifts (
+     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     site       TEXT        NOT NULL,
+     couple     TEXT        NOT NULL DEFAULT '',
+     recipient  TEXT        NOT NULL CHECK (recipient IN ('groom', 'bride')),
+     name       TEXT        NOT NULL,
+     amount     BIGINT      CHECK (amount IS NULL OR amount > 0),
+     message    TEXT        NOT NULL DEFAULT '',
+     reconciled BOOLEAN     NOT NULL DEFAULT FALSE,
+     created_at TIMESTAMPTZ NOT NULL
+   );
+   CREATE INDEX idx_gifts_site_created ON gifts (site, created_at DESC);`,
 ];
 const MIGRATION_LOCK = 727301; // khoá tư vấn: 2 bản server khởi động cùng lúc không chạy migration chồng nhau
 

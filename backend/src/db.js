@@ -21,6 +21,19 @@ const MIGRATIONS = [
    CREATE INDEX idx_rsvps_site_created ON rsvps (site, created_at DESC);`,
   /* v2: duyệt lời chúc trước khi hiện công khai. 0 = chờ duyệt (mặc định, cả các dòng đã có sẵn), 1 = đã duyệt. */
   `ALTER TABLE rsvps ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0, 1));`,
+  /* v3: khách báo đã chuyển khoản mừng cưới (tự khai). amount = số tiền đồng, NULL nếu khách không ghi; reconciled = cô dâu chú rể đã đối chiếu với sao kê. */
+  `CREATE TABLE gifts (
+     id         INTEGER PRIMARY KEY AUTOINCREMENT,
+     site       TEXT    NOT NULL,
+     couple     TEXT    NOT NULL DEFAULT '',
+     recipient  TEXT    NOT NULL CHECK (recipient IN ('groom', 'bride')),
+     name       TEXT    NOT NULL,
+     amount     INTEGER CHECK (amount IS NULL OR amount > 0),
+     message    TEXT    NOT NULL DEFAULT '',
+     reconciled INTEGER NOT NULL DEFAULT 0 CHECK (reconciled IN (0, 1)),
+     created_at TEXT    NOT NULL
+   );
+   CREATE INDEX idx_gifts_site_created ON gifts (site, created_at DESC);`,
 ];
 
 function migrate(db) {

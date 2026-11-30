@@ -6,7 +6,8 @@
   var TYPE_LABEL = { both: 'Thiệp chung', groom: 'Nhà Trai', bride: 'Nhà Gái' };
   var ALL = '*';          // giá trị ô lọc "Tất cả" của Bên
   var NO_SIDE = '__none__'; // giá trị ô lọc cho lượt phản hồi không ghi bên (side rỗng)
-  var state = { key: '', rows: [], site: '' };
+  var state = { key: '', rows: [], gifts: [], site: '' };
+  var RECIPIENT_LABEL = { groom: 'Chú rể', bride: 'Cô dâu' };
 
   var $ = function (id) { return document.getElementById(id); };
   var el = {
@@ -14,7 +15,11 @@
     status: $('status'), updated: $('updated'), refresh: $('refresh-btn'), csv: $('csv-btn'), logout: $('logout-btn'),
     stResponses: $('st-responses'), stAttending: $('st-attending'), stGuests: $('st-guests'), stAbsent: $('st-absent'), stPending: $('st-pending'),
     sideBody: document.querySelector('#side-table tbody'), body: document.querySelector('#rsvp-table tbody'),
-    fSite: $('f-site'), fSide: $('f-side'), fAtt: $('f-att'), fWish: $('f-wish'), fQ: $('f-q'), count: $('count'), empty: $('empty')
+    fSite: $('f-site'), fSide: $('f-side'), fAtt: $('f-att'), fWish: $('f-wish'), fQ: $('f-q'), count: $('count'), empty: $('empty'),
+    tabRsvp: $('tab-rsvp'), tabGifts: $('tab-gifts'), viewRsvp: $('view-rsvp'), viewGifts: $('view-gifts'), badge: $('gift-badge'),
+    sgCount: $('sg-count'), sgSum: $('sg-sum'), sgSumLbl: $('sg-sum-lbl'), sgOk: $('sg-ok'), sgWait: $('sg-wait'),
+    gSite: $('g-site'), gRec: $('g-rec'), gRc: $('g-rc'), gQ: $('g-q'), gCount: $('g-count'), gEmpty: $('g-empty'),
+    gBody: document.querySelector('#gift-table tbody'), gPrint: $('g-print-btn'), gCsv: $('g-csv-btn'), printMeta: $('print-meta')
   };
 
   /* ---------- tiện ích ---------- */
@@ -63,18 +68,27 @@
   function load() {
     el.refresh.disabled = true;
     say(el.status, 'Đang tải… (nếu máy chủ đang ngủ có thể mất khoảng 1 phút)');
-    return call('/rsvps').then(function (res) {
-      if (!res.ok) { var e = new Error(explain(res)); e.status = res.status; throw e; }
-      return res.json();
-    }).then(function (data) {
+    return Promise.all([getJson('/rsvps'), getJson('/gifts')]).then(function (both) {
+      var data = both[0], gdata = both[1];
       state.rows = (data.rsvps || []).map(function (r) {
         return { id: r.id, site: r.site, couple: r.couple || '', name: r.name, side: r.side || '', attending: !!r.attending, guests: Number(r.guests) || 0, message: r.message || '', approved: !!r.approved, createdAt: r.createdAt };
+      });
+      state.gifts = (gdata.gifts || []).map(function (g) {
+        return { id: g.id, site: g.site, couple: g.couple || '', recipient: g.recipient, name: g.name, amount: g.amount === null || g.amount === undefined ? null : Number(g.amount), message: g.message || '', reconciled: !!g.reconciled, createdAt: g.createdAt };
       });
       el.updated.textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
       say(el.status, '');
       buildFilters();
       render();
+      buildGiftFilters();
+      renderGifts();
     }).finally(function () { el.refresh.disabled = false; });
+  }
+  function getJson(path) {
+    return call(path).then(function (res) {
+      if (!res.ok) { var e = new Error(explain(res)); e.status = res.status; throw e; }
+      return res.json();
+    });
   }
 
   /* ---------- bộ lọc ---------- */
@@ -181,31 +195,130 @@
   }
 
   /* ---------- CSV (do máy chủ tạo, đã chặn CSV injection) ---------- */
-  function downloadCsv() {
-    el.csv.disabled = true;
-    var site = el.fSite.value;
-    call('/rsvps?format=csv' + (site ? '&site=' + encodeURIComponent(site) : '')).then(function (res) {
+  function downloadCsv() { downloadFile('/rsvps', el.fSite.value, 'rsvp', el.csv); }
+  function downloadFile(path, site, base, button) {
+    button.disabled = true;
+    call(path + '?format=csv' + (site ? '&site=' + encodeURIComponent(site) : '')).then(function (res) {
       if (!res.ok) throw new Error(explain(res));
       return res.blob();
     }).then(function (blob) {
       var a = document.createElement('a');
       var url = URL.createObjectURL(blob);
       var day = new Date().toISOString().slice(0, 10);
-      a.href = url; a.download = 'rsvp-' + day + '.csv';
+      a.href = url; a.download = base + '-' + day + '.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
     }).catch(function (err) {
       say(el.status, err && err.message && err.name !== 'TypeError' && err.name !== 'AbortError' ? err.message : netError(err), true);
-    }).finally(function () { el.csv.disabled = false; });
+    }).finally(function () { button.disabled = false; });
+  }
+
+  /* ---------- mục Mừng cưới (khách tự báo đã chuyển khoản) ---------- */
+  function money(n) { return n === null ? '—' : n.toLocaleString('vi-VN') + ' ₫'; }
+  function buildGiftFilters() {
+    var sites = [];
+    state.gifts.forEach(function (g) { if (sites.indexOf(g.site) < 0) sites.push(g.site); });
+    sites.sort();
+    fill(el.gSite, [{ value: '', label: 'Tất cả thiệp' }].concat(sites.map(function (s) { return { value: s, label: siteLabel(s, state.gifts) }; })), el.gSite.value);
+  }
+  function filteredGifts() {
+    var site = el.gSite.value, rec = el.gRec.value, rc = el.gRc.value, q = norm(el.gQ.value.trim());
+    return state.gifts.filter(function (g) {
+      if (site && g.site !== site) return false;
+      if (rec && g.recipient !== rec) return false;
+      if (rc === 'yes' && !g.reconciled) return false;
+      if (rc === 'no' && g.reconciled) return false;
+      if (q && norm(g.name + ' ' + g.message).indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function renderGifts() {
+    var rows = filteredGifts();
+    var withAmount = rows.filter(function (g) { return g.amount !== null; });
+    var sum = withAmount.reduce(function (t, g) { return t + g.amount; }, 0);
+    var done = rows.filter(function (g) { return g.reconciled; }).length;
+    el.sgCount.textContent = rows.length;
+    el.sgSum.textContent = money(sum);
+    el.sgSumLbl.textContent = 'Tổng tiền khách khai (' + withAmount.length + '/' + rows.length + ' lượt có ghi số tiền)';
+    el.sgOk.textContent = done;
+    el.sgWait.textContent = rows.length - done;
+
+    el.gBody.textContent = '';
+    rows.forEach(function (g) {
+      var tr = make('tr');
+      cell(tr, fmtTime(g.createdAt), { cls: 'time', label: 'Thời gian' });
+      cell(tr, g.name, { label: 'Họ tên' });
+      cell(tr, RECIPIENT_LABEL[g.recipient] || g.recipient, { label: 'Người nhận' });
+      var a = cell(tr, money(g.amount), { cls: 'r amt', label: 'Số tiền khách khai' });
+      if (g.amount === null) a.title = 'Khách không ghi số tiền';
+      cell(tr, g.message || '—', { cls: 'msgcell', label: 'Lời nhắn' });
+      reconcileCell(tr, g);
+      el.gBody.appendChild(tr);
+    });
+    show(el.gEmpty, rows.length === 0);
+    el.gCount.textContent = rows.length + ' / ' + state.gifts.length + ' lượt mừng cưới';
+
+    var waiting = state.gifts.filter(function (g) { return !g.reconciled; }).length; // huy hiệu trên tab: số lượt chưa đối chiếu (toàn bộ, không theo bộ lọc)
+    el.badge.textContent = waiting;
+    show(el.badge, waiting > 0);
+  }
+  function reconcileCell(tr, g) {
+    var td = cell(tr, null, { cls: 'modcell', label: 'Đối chiếu sao kê' });
+    td.appendChild(make('span', g.reconciled ? 'Đã khớp' : 'Chưa đối chiếu', 'pill ' + (g.reconciled ? 'shown' : 'wait')));
+    var btn = make('button', g.reconciled ? 'Bỏ đánh dấu' : 'Đánh dấu khớp', 'btn small' + (g.reconciled ? '' : ' approve'));
+    btn.type = 'button';
+    btn.addEventListener('click', function () { setReconciled(g, !g.reconciled, btn); });
+    td.appendChild(btn);
+  }
+  function setReconciled(g, value, btn) {
+    btn.disabled = true;
+    call('/gifts/' + encodeURIComponent(g.id), { method: 'PATCH', body: JSON.stringify({ reconciled: value }) }).then(function (res) {
+      if (res.status === 404) { var nf = new Error('Dòng này không còn trong dữ liệu. Bấm “Làm mới” để tải lại.'); nf.status = 404; throw nf; }
+      if (!res.ok) { var e = new Error(explain(res)); e.status = res.status; throw e; }
+      g.reconciled = value; // máy chủ đã nhận → cập nhật bảng ngay
+      say(el.status, (value ? 'Đã đánh dấu khớp: ' : 'Đã bỏ đánh dấu: ') + g.name + '.');
+      renderGifts();
+    }).catch(function (err) {
+      btn.disabled = false;
+      if (err && err.status === 401) leave('Phiên hết hiệu lực, hãy đăng nhập lại.');
+      else say(el.status, err && err.status ? err.message : netError(err), true);
+    });
+  }
+  /* In / Lưu PDF: dùng hộp thoại in của trình duyệt (chọn "Lưu dưới dạng PDF"). Chỉ in các dòng đang hiển thị; CSS @media print lo bố cục. */
+  function printGifts() {
+    var rows = filteredGifts(), sum = 0;
+    rows.forEach(function (g) { if (g.amount !== null) sum += g.amount; });
+    var filters = [];
+    if (el.gSite.value) filters.push('Thiệp: ' + el.gSite.options[el.gSite.selectedIndex].textContent);
+    if (el.gRec.value) filters.push('Người nhận: ' + RECIPIENT_LABEL[el.gRec.value]);
+    if (el.gRc.value) filters.push(el.gRc.value === 'yes' ? 'Chỉ các dòng đã đối chiếu' : 'Chỉ các dòng chưa đối chiếu');
+    if (el.gQ.value.trim()) filters.push('Tìm: “' + el.gQ.value.trim() + '”');
+    el.printMeta.textContent = 'In lúc ' + fmtTime(new Date().toISOString()) + ' · ' + rows.length + ' lượt · tổng ' + money(sum) + (filters.length ? ' · ' + filters.join(' · ') : ' · Tất cả thiệp');
+    var oldTitle = document.title; // tên file PDF gợi ý lấy từ tiêu đề trang
+    document.title = 'so-mung-cuoi-' + new Date().toISOString().slice(0, 10);
+    var restore = function () { document.title = oldTitle; window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    window.print();
+  }
+
+  /* ---------- chuyển mục ---------- */
+  function showTab(name) {
+    var gifts = name === 'gifts';
+    show(el.viewRsvp, !gifts); show(el.viewGifts, gifts); show(el.csv, !gifts); // nút "Tải CSV" ở đầu trang là của mục Khách phản hồi
+    [[el.tabRsvp, !gifts], [el.tabGifts, gifts]].forEach(function (p) {
+      p[0].classList.toggle('active', p[1]); p[0].setAttribute('aria-selected', p[1] ? 'true' : 'false'); p[0].tabIndex = p[1] ? 0 : -1;
+    });
   }
 
   /* ---------- đăng nhập / đăng xuất ---------- */
   function enter() { show(el.login, false); show(el.app, true); }
   function leave(msg) {
-    state.key = ''; state.rows = []; store('');
+    state.key = ''; state.rows = []; state.gifts = []; store('');
     el.key.value = '';
     // xoá cả dữ liệu khách khỏi trang (không chỉ ẩn đi)
-    el.body.textContent = ''; el.sideBody.textContent = ''; el.updated.textContent = ''; say(el.status, '');
+    el.body.textContent = ''; el.sideBody.textContent = ''; el.gBody.textContent = ''; el.updated.textContent = ''; say(el.status, ''); el.printMeta.textContent = '';
+    el.sgCount.textContent = '0'; el.sgSum.textContent = '0 ₫'; el.sgOk.textContent = '0'; el.sgWait.textContent = '0'; el.badge.textContent = '0'; show(el.badge, false);
+    el.gQ.value = ''; el.gRec.value = ''; el.gRc.value = ''; el.gSite.textContent = ''; showTab('rsvp');
     [el.stResponses, el.stAttending, el.stGuests, el.stAbsent, el.stPending].forEach(function (n) { n.textContent = '0'; });
     el.fQ.value = ''; el.fAtt.value = ''; el.fWish.value = ''; el.fSite.textContent = ''; el.fSide.textContent = '';
     show(el.app, false); show(el.login, true);
@@ -236,6 +349,12 @@
     });
   });
   el.csv.addEventListener('click', downloadCsv);
+  el.gCsv.addEventListener('click', function () { downloadFile('/gifts', el.gSite.value, 'mung-cuoi', el.gCsv); });
+  el.gPrint.addEventListener('click', printGifts);
+  el.tabRsvp.addEventListener('click', function () { showTab('rsvp'); });
+  el.tabGifts.addEventListener('click', function () { showTab('gifts'); });
+  [el.gSite, el.gRec, el.gRc].forEach(function (n) { n.addEventListener('change', renderGifts); });
+  el.gQ.addEventListener('input', renderGifts);
   [el.fSite, el.fSide, el.fAtt, el.fWish].forEach(function (n) { n.addEventListener('change', render); });
   el.fQ.addEventListener('input', render);
 

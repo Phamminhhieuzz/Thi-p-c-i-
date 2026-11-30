@@ -1,4 +1,4 @@
-/* Client gọi backend: GET /wishes, POST /rsvps. Để apiEndpoint trống → chế độ demo (chỉ lưu localStorage). */
+/* Client gọi backend: GET /wishes, POST /rsvps, POST /gifts. Để apiEndpoint trống → chế độ demo (chỉ lưu localStorage). */
 (function (W) {
   'use strict';
   var slug = W.slug;
@@ -38,5 +38,14 @@
     }).then(parse);
   }
 
-  W.api = { siteKey: siteKey, resolveEndpoint: resolveEndpoint, fetchWishes: fetchWishes, submitRsvp: submitRsvp };
+  /* Khách báo "đã chuyển khoản mừng cưới" (tự khai) → admin xem ở mục Mừng cưới */
+  function submitGift(endpoint, payload) {
+    return fetch(endpoint + '/gifts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(parse);
+  }
+
+  W.api = { siteKey: siteKey, resolveEndpoint: resolveEndpoint, fetchWishes: fetchWishes, submitRsvp: submitRsvp, submitGift: submitGift };
 })(window.Wedding = window.Wedding || {});

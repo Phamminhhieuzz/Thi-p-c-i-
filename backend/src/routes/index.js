@@ -7,6 +7,7 @@ module.exports = function apiRouter(deps) {
   router.use(require('./health')(deps));
   router.use(require('./wishes')(deps));
   router.use(require('./rsvps')(deps));
+  router.use(require('./gifts')(deps));
   router.use(require('./admin')(deps));
   return router;
 };

@@ -52,6 +52,31 @@ function createPgRsvpRepository(pool) {
       const res = await query('UPDATE rsvps SET approved = $2 WHERE id = $1', [id, Boolean(approved)]);
       return res.rowCount > 0;
     },
+    /** Lưu 1 lượt khách báo đã chuyển khoản mừng cưới (tự khai); giờ tạo do server quyết định. */
+    async createGift(gift) {
+      const createdAt = new Date().toISOString();
+      const { rows } = await query(
+        `INSERT INTO gifts (site, couple, recipient, name, amount, message, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [gift.site, gift.couple, gift.recipient, gift.name, gift.amount, gift.message, createdAt]
+      );
+      return { id: Number(rows[0].id), createdAt };
+    },
+    /** Toàn bộ lượt mừng cưới (chỉ cho admin), mới nhất trước. BIGINT về dạng chuỗi → đổi sang số (trần 10 tỷ nên an toàn). */
+    async listGifts(site = null) {
+      const { rows } = await query(
+        `SELECT id, site, couple, recipient, name, amount, message, reconciled, created_at AS "createdAt"
+           FROM gifts WHERE ($1::text IS NULL OR site = $1)
+          ORDER BY created_at DESC, id DESC`,
+        [site]
+      );
+      return rows.map((r) => ({ ...r, id: Number(r.id), amount: r.amount === null ? null : Number(r.amount), createdAt: iso(r.createdAt) }));
+    },
+    /** Đánh dấu đã đối chiếu (true) hoặc bỏ đánh dấu (false). Trả true nếu có dòng đó. */
+    async setGiftReconciled(id, reconciled) {
+      const res = await query('UPDATE gifts SET reconciled = $2 WHERE id = $1', [id, Boolean(reconciled)]);
+      return res.rowCount > 0;
+    },
     async summary(site = null) {
       const { rows } = await query(
         `SELECT site, side,

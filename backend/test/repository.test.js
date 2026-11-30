@@ -18,6 +18,7 @@ const { createStorage } = require('../src/storage');
 const PG_URL = process.env.TEST_DATABASE_URL || '';
 const A = 'both:khoi-han';
 const B = 'groom:khoi-han';
+const gift = (over = {}) => ({ site: A, couple: 'Khôi & Hân', recipient: 'groom', name: 'Bác Hai', amount: 500000, message: 'Mừng hai cháu', ...over });
 const rsvp = (over = {}) => ({
   site: A, invitationType: 'both', couple: 'Khôi & Hân', name: 'An', side: 'Khách Nhà Trai',
   attending: true, guests: 2, message: '', ...over,
@@ -32,7 +33,7 @@ async function openSqlite() {
 async function truncatePg() {
   const { Pool } = require('pg');
   const pool = new Pool(buildPoolConfig(PG_URL).config);
-  try { await pool.query('TRUNCATE rsvps RESTART IDENTITY'); } finally { await pool.end(); }
+  try { await pool.query('TRUNCATE rsvps, gifts RESTART IDENTITY'); } finally { await pool.end(); }
 }
 async function openPg() {
   const st = await createStorage({ databaseUrl: PG_URL, databaseSsl: '' }); // tạo schema nếu chưa có
@@ -99,6 +100,49 @@ function contract(label, open, { skip } = {}) {
     } finally { await s.close(); }
   });
 
+  test(`[${label}] mừng cưới: createGift/listGifts đọc lại đúng từng trường; số tiền là number hoặc null; mới nhất trước; lọc theo site`, opts, async () => {
+    const s = await open();
+    try {
+      const g1 = await s.repo.createGift(gift({ name: 'Nguyễn Thị Ánh', amount: 1500000, message: 'Chúc 🎉\ndòng 2' }));
+      assert.ok(Number.isInteger(g1.id), 'id phải là số nguyên (không phải chuỗi BIGINT)');
+      assert.equal(new Date(g1.createdAt).toISOString(), g1.createdAt);
+      await sleep(5);
+      const g2 = await s.repo.createGift(gift({ name: 'Không ghi tiền', amount: null, message: '' }));
+      await sleep(5);
+      await s.repo.createGift(gift({ site: B, recipient: 'bride', name: 'Thiệp khác', amount: 200000 }));
+      const rows = await s.repo.listGifts(A);
+      assert.deepEqual(rows.map((r) => r.name), ['Không ghi tiền', 'Nguyễn Thị Ánh']);
+      assert.deepEqual(rows[1], {
+        id: g1.id, site: A, couple: 'Khôi & Hân', recipient: 'groom', name: 'Nguyễn Thị Ánh',
+        amount: 1500000, message: 'Chúc 🎉\ndòng 2', reconciled: false, createdAt: g1.createdAt,
+      });
+      assert.equal(typeof rows[1].amount, 'number');
+      assert.equal(rows[0].id, g2.id);
+      assert.equal(rows[0].amount, null);
+      assert.equal(typeof rows[1].reconciled, 'boolean', 'reconciled phải là boolean ở cả 2 kho');
+      assert.equal((await s.repo.listGifts()).length, 3, 'bỏ lọc = tất cả thiệp');
+      assert.equal((await s.repo.listGifts(B)).length, 1);
+      assert.deepEqual(await s.repo.listWishes(A), [], 'mừng cưới không lẫn vào sổ lưu bút');
+      assert.equal((await s.repo.listAll(A)).length, 0, 'mừng cưới không lẫn vào danh sách RSVP');
+    } finally { await s.close(); }
+  });
+  test(`[${label}] mừng cưới: setGiftReconciled đánh dấu/bỏ đánh dấu đúng dòng; không có id → false; số tiền lớn (10 tỷ) không mất độ chính xác`, opts, async () => {
+    const s = await open();
+    try {
+      const a = await s.repo.createGift(gift({ name: 'A', amount: 10_000_000_000 }));
+      const b = await s.repo.createGift(gift({ name: 'B' }));
+      const flag = async (id) => (await s.repo.listGifts(A)).find((r) => r.id === id).reconciled;
+      assert.equal(await flag(a.id), false);
+      assert.equal(await s.repo.setGiftReconciled(a.id, true), true);
+      assert.equal(await flag(a.id), true);
+      assert.equal(await flag(b.id), false, 'chỉ dòng được chọn đổi');
+      assert.equal(await s.repo.setGiftReconciled(a.id, true), true, 'đánh dấu lại vẫn ổn');
+      assert.equal(await s.repo.setGiftReconciled(a.id, false), true);
+      assert.equal(await flag(a.id), false);
+      assert.equal(await s.repo.setGiftReconciled(987654, true), false);
+      assert.equal((await s.repo.listGifts(A)).find((r) => r.id === a.id).amount, 10_000_000_000);
+    } finally { await s.close(); }
+  });
   test(`[${label}] listAll: lọc theo site, bỏ lọc = tất cả, mới nhất trước`, opts, async () => {
     const s = await open();
     try {
@@ -163,7 +207,7 @@ test('[postgres] nâng cấp từ schema cũ (v1, chưa có cột approved): gi�
   const pool = new Pool(buildPoolConfig(PG_URL).config);
   let st;
   try {
-    await pool.query('DROP TABLE IF EXISTS rsvps, schema_migrations');
+    await pool.query('DROP TABLE IF EXISTS rsvps, gifts, schema_migrations');
     await pool.query(MIGRATIONS[0]); // đúng schema bản trước khi có kiểm duyệt
     await pool.query('CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())');
     await pool.query('INSERT INTO schema_migrations (version) VALUES (1)');
@@ -177,6 +221,8 @@ test('[postgres] nâng cấp từ schema cũ (v1, chưa có cột approved): gi�
     assert.deepEqual(await st.repo.listWishes(A), [], 'lời chúc cũ không tự hiện công khai');
     assert.equal(await st.repo.setApproved(rows[0].id, true), true);
     assert.equal((await st.repo.listWishes(A)).length, 1);
+    assert.deepEqual(await st.repo.listGifts(A), [], 'bảng gifts được tạo (v3), ban đầu trống');
+    assert.equal((await st.repo.createGift(gift())).id > 0, true);
     const { rows: v } = await pool.query('SELECT MAX(version)::int AS v FROM schema_migrations');
     assert.equal(v[0].v, MIGRATIONS.length);
   } finally { if (st) await st.close(); await pool.end(); }
@@ -188,7 +234,20 @@ test('[postgres] CSDL từ chối dữ liệu sai (CHECK) dù lớp validator b�
     await assert.rejects(s.repo.create(rsvp({ invitationType: 'khac' })), /check|violates/i);
     await assert.rejects(s.repo.create(rsvp({ guests: 21 })), /check|violates/i);
     await assert.rejects(s.repo.create(rsvp({ guests: -1 })), /check|violates/i);
+    await assert.rejects(s.repo.createGift(gift({ amount: 0 })), /check|violates/i);
+    await assert.rejects(s.repo.createGift(gift({ amount: -5 })), /check|violates/i);
+    await assert.rejects(s.repo.createGift(gift({ recipient: 'khac' })), /check|violates/i);
   } finally { await s.close(); }
+});
+
+test('SQLite: CSDL từ chối số tiền/người nhận sai (CHECK) dù lớp validator bị bỏ qua', async () => {
+  const db = openDatabase(':memory:');
+  const repo = createRsvpRepository(db);
+  try {
+    await assert.rejects(repo.createGift(gift({ amount: 0 })), /check|constraint/i);
+    await assert.rejects(repo.createGift(gift({ amount: -5 })), /check|constraint/i);
+    await assert.rejects(repo.createGift(gift({ recipient: 'khac' })), /check|constraint/i);
+  } finally { db.close(); }
 });
 
 test('[postgres] qua HTTP đầu-cuối: POST → wishes → admin summary/csv; /api/health báo storage=postgres', pgOpts, async () => {
@@ -260,6 +319,8 @@ test('SQLite: nâng cấp từ schema cũ (v1, chưa có cột approved): giữ 
     assert.deepEqual(await repo.listWishes(A), [], 'lời chúc cũ không tự hiện công khai');
     assert.equal(await repo.setApproved(rows[0].id, true), true);
     assert.equal((await repo.listWishes(A)).length, 1);
+    assert.deepEqual(await repo.listGifts(A), [], 'bảng gifts được tạo (v3), ban đầu trống');
+    assert.equal((await repo.createGift(gift())).id > 0, true);
     db.close();
     openDatabase(file).close(); // mở lại lần nữa không lỗi, không nâng cấp lặp
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
