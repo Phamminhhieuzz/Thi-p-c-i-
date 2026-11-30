@@ -2,9 +2,10 @@
 # Render chạy backend, backend phục vụ luôn thư mục frontend ⇒ chỉ cần 1 web service.
 services:
   - type: web
-    # Tên này quyết định địa chỉ <tên>.onrender.com, Render chốt lúc tạo service (đổi tên sau không đổi được URL). Render nhận service
-    # theo tên, nên đổi tên ở đây = tạo service MỚI; service cũ vẫn chạy và phải tự xoá trong Dashboard. 30/11/2026: đổi từ thiep-cuoi-demo.
-    name: thiep-cuoi
+    # Tên này quyết định địa chỉ <tên>.onrender.com, Render chốt lúc tạo service (đổi tên sau không đổi được URL; tên đã có người dùng thì
+    # Render tự thêm đuôi ngẫu nhiên). Render nhận service theo tên, nên đổi tên ở đây = tạo service MỚI; service cũ vẫn chạy và phải tự xoá
+    # trong Dashboard. 30/11/2026: thiep-cuoi-demo → thiep-cuoi (bị cấp thiep-cuoi-t2t7 vì trùng tên) → ket-nguyet-2812.
+    name: ket-nguyet-2812
     runtime: node
     plan: free
     # Cài thư viện backend, rồi bật lưu RSVP thật cho bản deploy (apiEndpoint "/api") ở config.js VÀ cả 3 file trong configs/
