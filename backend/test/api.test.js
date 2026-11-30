@@ -250,6 +250,31 @@ test('cache: HTML và file config phải kiểm tra lại (no-cache); css/js v�
   t.close();
 });
 
+test('link đẹp: /nha-trai, /nha-gai, /ca-hai mở đúng trang thiệp; dạng chưa chuẩn chuyển 301 về dạng chuẩn; tên lạ vẫn 404', async () => {
+  const t = await boot({ env: 'production' });
+  const home = await (await t.call('/')).text();
+  for (const name of ['nha-trai', 'nha-gai', 'ca-hai']) {
+    const res = await t.call('/' + name);
+    assert.equal(res.status, 200, name);
+    assert.match(res.headers.get('content-type'), /text\/html/, name);
+    assert.equal(res.headers.get('cache-control'), 'no-cache', name);   // như mọi file .html: luôn kiểm tra lại bằng ETag
+    assert.ok(res.headers.get('etag'), name);
+    assert.equal(await res.text(), home, name + ' phải trả đúng trang thiệp (index.html)');
+    assert.equal((await t.call('/' + name, { method: 'HEAD' })).status, 200, name + ' (HEAD)');
+    // viết hoa, có "/" ở cuối, kèm tham số → 301 về dạng chuẩn và giữ nguyên phần ?query
+    for (const [from, to] of [['/' + name + '/', '/' + name], ['/' + name.toUpperCase(), '/' + name], ['/' + name + '/?utm=zalo', '/' + name + '?utm=zalo']]) {
+      const r = await t.call(from, { redirect: 'manual' });
+      assert.equal(r.status, 301, from);
+      assert.equal(r.headers.get('location'), to, from);
+    }
+  }
+  // không nuốt nhầm: tên lạ, đường dẫn con, sai phương thức đều 404; API vẫn chạy như cũ
+  for (const p of ['/khong-co', '/nha-trai-2', '/nha-trai/index.html', '/nha-trai/config.js', '/api/nha-trai']) assert.equal((await t.call(p)).status, 404, p);
+  assert.equal((await t.call('/nha-trai', { method: 'POST' })).status, 404);
+  assert.equal((await t.call('/api/health')).status, 200);
+  t.close();
+});
+
 test('API lạ → 404 JSON; serve frontend: / và file tĩnh; header bảo mật', async () => {
   const t = await boot();
   const nf = await t.call('/api/khong-co');
