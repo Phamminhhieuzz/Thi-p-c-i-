@@ -28,7 +28,8 @@
       pill('attending', 'yes', 'Chắc chắn rồi!', true) + pill('attending', 'no', 'Rất tiếc, mình bận', false) + '</div></fieldset>' +
       '<div data-guests-wrap><label for="f-guests" class="field-label">Số người tham dự</label><select id="f-guests" class="field-input">' + options + '</select></div>' +
       '<div><label for="f-message" class="field-label">Lời chúc gửi cô dâu chú rể</label>' +
-      '<textarea id="f-message" rows="4" maxlength="500" placeholder="Viết đôi lời chúc phúc…" class="field-input resize-none"></textarea></div>' +
+      '<textarea id="f-message" rows="4" maxlength="500" placeholder="Viết đôi lời chúc phúc…" class="field-input resize-none"></textarea>' +
+      (W.api.resolveEndpoint(cfg.apiEndpoint) ? '<p class="mt-1.5 text-[12px] leading-5 text-muted" data-wish-note>Lời chúc sẽ hiện trong Sổ lưu bút sau khi cô dâu chú rể duyệt.</p>' : '') + '</div>' +
       '<button type="submit" id="rsvp-submit" class="flex w-full items-center justify-center gap-2 rounded-full bg-gold px-6 py-3.5 text-[14px] font-medium text-white shadow-[0_14px_28px_-14px_rgba(0,0,0,0.55)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70">' +
       '<span data-state="idle" class="inline-flex items-center gap-2"><i data-lucide="send" class="h-4 w-4"></i>Gửi xác nhận</span>' +
       '<span data-state="loading" class="hidden items-center gap-2"><i data-lucide="loader-circle" class="h-4 w-4 animate-spin"></i>Đang gửi…</span></button>' +

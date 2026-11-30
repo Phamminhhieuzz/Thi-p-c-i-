@@ -20,6 +20,8 @@ const MIGRATIONS = [
      created_at      TIMESTAMPTZ NOT NULL
    );
    CREATE INDEX idx_rsvps_site_created ON rsvps (site, created_at DESC);`,
+  /* v2: duyệt lời chúc trước khi hiện công khai. FALSE = chờ duyệt (mặc định, cả các dòng đã có sẵn), TRUE = đã duyệt. */
+  `ALTER TABLE rsvps ADD COLUMN approved BOOLEAN NOT NULL DEFAULT FALSE;`,
 ];
 const MIGRATION_LOCK = 727301; // khoá tư vấn: 2 bản server khởi động cùng lúc không chạy migration chồng nhau
 

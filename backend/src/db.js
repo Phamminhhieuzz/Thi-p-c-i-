@@ -19,6 +19,8 @@ const MIGRATIONS = [
      created_at      TEXT    NOT NULL
    );
    CREATE INDEX idx_rsvps_site_created ON rsvps (site, created_at DESC);`,
+  /* v2: duyệt lời chúc trước khi hiện công khai. 0 = chờ duyệt (mặc định, cả các dòng đã có sẵn), 1 = đã duyệt. */
+  `ALTER TABLE rsvps ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK (approved IN (0, 1));`,
 ];
 
 function migrate(db) {
@@ -44,4 +46,4 @@ function openDatabase(file) {
   return db;
 }
 
-module.exports = { openDatabase };
+module.exports = { openDatabase, MIGRATIONS };

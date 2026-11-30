@@ -27,7 +27,14 @@ async function boot(overrides = {}) {
   const post = (body, headers = {}) => call('/api/rsvps', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
   const close = () => { try { server.closeAllConnections(); server.close(); db.close(); } catch (e) { /* đã đóng */ } };
   openServers.push(close);
-  return { call, post, close };
+  const AUTH = { 'X-Admin-Key': 'khoa-test' };
+  const setApproved = (id, approved) => call('/api/admin/rsvps/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...AUTH }, body: JSON.stringify({ approved }) });
+  /** Duyệt mọi dòng đang có lời chúc (lời chúc mới mặc định chờ duyệt nên chưa hiện ở /api/wishes). */
+  const approveAll = async (site = SITE) => {
+    const rows = (await (await call('/api/admin/rsvps?site=' + site, { headers: AUTH })).json()).rsvps;
+    for (const r of rows.filter((x) => x.message)) await setApproved(r.id, true);
+  };
+  return { call, post, close, setApproved, approveAll };
 }
 
 test('health', async () => {
@@ -48,6 +55,7 @@ test('POST /api/rsvps lưu RSVP, trả giờ của server; GET /api/wishes trả
   await new Promise((r) => setTimeout(r, 5));
   await t.post(validBody({ name: 'Bình', message: 'Lời chúc 2' }));
   await t.post(validBody({ name: 'Cường', message: '', attending: false, guests: 0 })); // không có lời chúc → không vào sổ lưu bút
+  await t.approveAll();
   const wishes = (await (await t.call('/api/wishes?site=' + SITE)).json()).wishes;
   assert.deepEqual(wishes.map((w) => w.name), ['Bình', 'An']);
   assert.deepEqual(Object.keys(wishes[0]).sort(), ['createdAt', 'message', 'name', 'side']);
@@ -104,6 +112,7 @@ test('không đi dự → guests tự về 0; ký tự điều khiển bị lo�
 test('XSS: lưu nguyên văn dưới dạng dữ liệu (frontend tự escape), không làm hỏng JSON', async () => {
   const t = await boot();
   await t.post(validBody({ message: '<img src=x onerror=alert(1)>' }));
+  await t.approveAll();
   const w = (await (await t.call('/api/wishes?site=' + SITE)).json()).wishes[0];
   assert.equal(w.message, '<img src=x onerror=alert(1)>');
   t.close();
@@ -139,11 +148,68 @@ test('admin: tắt khi chưa có khoá (503), sai khoá (401), đúng khoá xem 
   const csv = bytes.toString('utf8');
   assert.ok(csv.includes(`"'=HYPERLINK(""http://xau.example"")"`), csv);   // chặn CSV injection
   assert.ok(csv.includes('"a,b ""c"""'));
+  assert.ok(csv.split('\r\n')[0].endsWith(',Trạng thái lời chúc'), 'cột trạng thái ở cuối để các cột cũ giữ nguyên vị trí');
+  assert.ok(csv.includes(',Chờ duyệt\r\n'), 'lời chúc mới chưa duyệt phải ghi Chờ duyệt');
 
   const sum = await (await t.call('/api/admin/summary', auth)).json();
   assert.deepEqual(sum.totals, { responses: 3, attendingResponses: 2, guests: 5 });
   assert.deepEqual(sum.groups.map((g) => [g.side, g.responses, g.guests]), [['Khách Nhà Gái', 2, 2], ['Khách Nhà Trai', 1, 3]]);
   assert.equal((await t.call('/api/admin/summary?site=xxx', auth)).status, 400);
+  t.close();
+});
+
+test('kiểm duyệt lời chúc: mới gửi chưa hiện công khai; admin duyệt mới hiện; ẩn lại thì biến mất', async () => {
+  const t = await boot();
+  const AUTH = { 'X-Admin-Key': 'khoa-test' };
+  const wishes = async () => (await (await t.call('/api/wishes?site=' + SITE)).json()).wishes.map((w) => w.name);
+  const rows = async () => (await (await t.call('/api/admin/rsvps?site=' + SITE, { headers: AUTH })).json()).rsvps;
+
+  const id = (await (await t.post(validBody({ name: 'Bé nghịch', message: 'dsdsds' }))).json()).id;
+  const noWish = (await (await t.post(validBody({ name: 'Không chúc', message: '' }))).json()).id;
+  assert.deepEqual(await wishes(), [], 'lời chúc mới gửi KHÔNG được hiện công khai');
+  const before = (await rows()).find((r) => r.id === id);
+  assert.equal(before.approved, false, 'admin thấy dòng này đang chờ duyệt');
+  assert.equal(before.message, 'dsdsds', 'admin vẫn đọc được lời chờ duyệt');
+
+  const ok = await t.setApproved(id, true);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true, id, approved: true });
+  assert.deepEqual(await wishes(), ['Bé nghịch']);
+  assert.equal((await rows()).find((r) => r.id === id).approved, true);
+
+  assert.equal((await t.setApproved(id, false)).status, 200);
+  assert.deepEqual(await wishes(), [], 'ẩn lại thì biến mất khỏi sổ lưu bút');
+  assert.equal((await rows()).find((r) => r.id === id).message, 'dsdsds', 'ẩn không xoá dữ liệu');
+  assert.equal((await rows()).find((r) => r.id === noWish).approved, false);
+  t.close();
+});
+
+test('PATCH /api/admin/rsvps/:id: cần khoá; id và body sai → 400; không có dòng → 404; không đổi RSVP khác', async () => {
+  const t = await boot();
+  const AUTH = { 'X-Admin-Key': 'khoa-test' };
+  const patch = (id, body, headers = AUTH) => t.call('/api/admin/rsvps/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const a = (await (await t.post(validBody({ name: 'A', message: 'chúc A' }))).json()).id;
+  const b = (await (await t.post(validBody({ name: 'B', message: 'chúc B' }))).json()).id;
+
+  assert.equal((await patch(a, { approved: true }, {})).status, 401, 'không khoá → 401');
+  assert.equal((await patch(a, { approved: true }, { 'X-Admin-Key': 'sai' })).status, 401);
+  for (const bad of ['abc', '0', '-1', '1.5', '1e3', '99999999999999999999']) assert.equal((await patch(bad, { approved: true })).status, 400, 'id ' + bad);
+  for (const bad of [{}, { approved: 'true' }, { approved: 1 }, { approved: null }, [], 'khong-phai-json']) assert.equal((await patch(a, bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await patch(999999, { approved: true })).status, 404);
+
+  assert.equal((await patch(a, { approved: true })).status, 200);
+  const rows = (await (await t.call('/api/admin/rsvps?site=' + SITE, { headers: AUTH })).json()).rsvps;
+  assert.equal(rows.find((r) => r.id === a).approved, true);
+  assert.equal(rows.find((r) => r.id === b).approved, false, 'chỉ dòng được chọn thay đổi');
+  assert.equal((await t.call('/api/admin/rsvps/' + a, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"approved":false}' })).status, 401);
+  t.close();
+});
+
+test('khách không tự duyệt được: POST kèm approved=true bị bỏ qua, lời chúc vẫn chờ duyệt', async () => {
+  const t = await boot();
+  await t.post(validBody({ name: 'Lách luật', message: 'tự duyệt', approved: true }));
+  assert.deepEqual((await (await t.call('/api/wishes?site=' + SITE)).json()).wishes, []);
+  assert.equal((await t.call('/api/rsvps/1', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"approved":true}' })).status, 404);
   t.close();
 });
 

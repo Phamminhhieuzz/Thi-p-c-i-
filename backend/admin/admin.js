@@ -12,9 +12,9 @@
   var el = {
     login: $('login'), app: $('app'), form: $('login-form'), key: $('key'), loginBtn: $('login-btn'), loginMsg: $('login-msg'),
     status: $('status'), updated: $('updated'), refresh: $('refresh-btn'), csv: $('csv-btn'), logout: $('logout-btn'),
-    stResponses: $('st-responses'), stAttending: $('st-attending'), stGuests: $('st-guests'), stAbsent: $('st-absent'),
+    stResponses: $('st-responses'), stAttending: $('st-attending'), stGuests: $('st-guests'), stAbsent: $('st-absent'), stPending: $('st-pending'),
     sideBody: document.querySelector('#side-table tbody'), body: document.querySelector('#rsvp-table tbody'),
-    fSite: $('f-site'), fSide: $('f-side'), fAtt: $('f-att'), fQ: $('f-q'), count: $('count'), empty: $('empty')
+    fSite: $('f-site'), fSide: $('f-side'), fAtt: $('f-att'), fWish: $('f-wish'), fQ: $('f-q'), count: $('count'), empty: $('empty')
   };
 
   /* ---------- tiện ích ---------- */
@@ -43,10 +43,12 @@
   }
 
   /* ---------- gọi API ---------- */
-  function call(path) {
+  function call(path, opts) {
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 60000) : null; // Render gói free ngủ → lần đầu có thể chờ ~50 giây
-    return fetch(API + path, { headers: { 'X-Admin-Key': state.key }, cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    var headers = { 'X-Admin-Key': state.key };
+    if (opts && opts.body) headers['Content-Type'] = 'application/json';
+    return fetch(API + path, { method: (opts && opts.method) || 'GET', headers: headers, body: opts && opts.body, cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .finally(function () { if (timer) clearTimeout(timer); });
   }
   function explain(res) {
@@ -66,7 +68,7 @@
       return res.json();
     }).then(function (data) {
       state.rows = (data.rsvps || []).map(function (r) {
-        return { id: r.id, site: r.site, couple: r.couple || '', name: r.name, side: r.side || '', attending: !!r.attending, guests: Number(r.guests) || 0, message: r.message || '', createdAt: r.createdAt };
+        return { id: r.id, site: r.site, couple: r.couple || '', name: r.name, side: r.side || '', attending: !!r.attending, guests: Number(r.guests) || 0, message: r.message || '', approved: !!r.approved, createdAt: r.createdAt };
       });
       el.updated.textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
       say(el.status, '');
@@ -92,13 +94,16 @@
     fill(el.fSite, [{ value: '', label: 'Tất cả thiệp' }].concat(sites.map(function (s) { return { value: s, label: siteLabel(s, state.rows) }; })), el.fSite.value);
     fill(el.fSide, [{ value: ALL, label: 'Tất cả' }].concat(sides.map(function (s) { return { value: s || NO_SIDE, label: s || '(không ghi)' }; })), el.fSide.value);
   }
+  /* Trạng thái lời chúc của 1 dòng: 'none' (không viết gì) · 'pending' (chờ duyệt) · 'approved' (đang hiện trên thiệp) */
+  function wishState(r) { return !r.message ? 'none' : (r.approved ? 'approved' : 'pending'); }
   function filtered() {
-    var site = el.fSite.value, side = el.fSide.value, att = el.fAtt.value, q = norm(el.fQ.value.trim());
+    var site = el.fSite.value, side = el.fSide.value, att = el.fAtt.value, wish = el.fWish.value, q = norm(el.fQ.value.trim());
     return state.rows.filter(function (r) {
       if (site && r.site !== site) return false;
       if (side !== ALL && (r.side || NO_SIDE) !== side) return false;
       if (att === 'yes' && !r.attending) return false;
       if (att === 'no' && r.attending) return false;
+      if (wish && wishState(r) !== wish) return false;
       if (q && norm(r.name + ' ' + r.message).indexOf(q) < 0) return false;
       return true;
     });
@@ -113,6 +118,7 @@
     el.stAttending.textContent = attending.length;
     el.stGuests.textContent = guests;
     el.stAbsent.textContent = rows.length - attending.length;
+    el.stPending.textContent = rows.filter(function (r) { return wishState(r) === 'pending'; }).length;
 
     // theo bên
     var groups = {};
@@ -141,10 +147,37 @@
       t.appendChild(make('span', r.attending ? 'Có' : 'Không', 'pill ' + (r.attending ? 'yes' : 'no')));
       cell(tr, r.attending ? r.guests : '—', { cls: 'r', label: 'Số người' });
       cell(tr, r.message, { cls: 'msgcell', label: 'Lời chúc' });
+      moderationCell(tr, r);
       el.body.appendChild(tr);
     });
     show(el.empty, rows.length === 0);
     el.count.textContent = rows.length + ' / ' + state.rows.length + ' lượt phản hồi';
+  }
+
+  /* ---------- duyệt / ẩn lời chúc ---------- */
+  function moderationCell(tr, r) {
+    var td = cell(tr, null, { cls: 'modcell', label: 'Hiển thị trên thiệp' });
+    var st = wishState(r);
+    if (st === 'none') { td.textContent = '—'; return; }
+    td.appendChild(make('span', st === 'approved' ? 'Đang hiện' : 'Chờ duyệt', 'pill ' + (st === 'approved' ? 'shown' : 'wait')));
+    var btn = make('button', st === 'approved' ? 'Ẩn' : 'Duyệt', 'btn small' + (st === 'approved' ? '' : ' approve'));
+    btn.type = 'button';
+    btn.addEventListener('click', function () { setApproval(r, st !== 'approved', btn); });
+    td.appendChild(btn);
+  }
+  function setApproval(r, approved, btn) {
+    btn.disabled = true;
+    call('/rsvps/' + encodeURIComponent(r.id), { method: 'PATCH', body: JSON.stringify({ approved: approved }) }).then(function (res) {
+      if (res.status === 404) { var nf = new Error('Dòng này không còn trong dữ liệu. Bấm “Làm mới” để tải lại.'); nf.status = 404; throw nf; }
+      if (!res.ok) { var e = new Error(explain(res)); e.status = res.status; throw e; }
+      r.approved = approved; // máy chủ đã nhận → cập nhật bảng ngay, không cần tải lại
+      say(el.status, (approved ? 'Đã duyệt: lời chúc của ' : 'Đã ẩn: lời chúc của ') + r.name + '.');
+      render();
+    }).catch(function (err) {
+      btn.disabled = false;
+      if (err && err.status === 401) leave('Phiên hết hiệu lực, hãy đăng nhập lại.');
+      else say(el.status, err && err.status ? err.message : netError(err), true);
+    });
   }
 
   /* ---------- CSV (do máy chủ tạo, đã chặn CSV injection) ---------- */
@@ -173,8 +206,8 @@
     el.key.value = '';
     // xoá cả dữ liệu khách khỏi trang (không chỉ ẩn đi)
     el.body.textContent = ''; el.sideBody.textContent = ''; el.updated.textContent = ''; say(el.status, '');
-    [el.stResponses, el.stAttending, el.stGuests, el.stAbsent].forEach(function (n) { n.textContent = '0'; });
-    el.fQ.value = ''; el.fAtt.value = ''; el.fSite.textContent = ''; el.fSide.textContent = '';
+    [el.stResponses, el.stAttending, el.stGuests, el.stAbsent, el.stPending].forEach(function (n) { n.textContent = '0'; });
+    el.fQ.value = ''; el.fAtt.value = ''; el.fWish.value = ''; el.fSite.textContent = ''; el.fSide.textContent = '';
     show(el.app, false); show(el.login, true);
     say(el.loginMsg, msg, !!msg);
     el.key.focus();
@@ -203,7 +236,7 @@
     });
   });
   el.csv.addEventListener('click', downloadCsv);
-  [el.fSite, el.fSide, el.fAtt].forEach(function (n) { n.addEventListener('change', render); });
+  [el.fSite, el.fSide, el.fAtt, el.fWish].forEach(function (n) { n.addEventListener('change', render); });
   el.fQ.addEventListener('input', render);
 
   var saved = stored();
