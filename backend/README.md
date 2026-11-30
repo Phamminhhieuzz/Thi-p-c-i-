@@ -71,7 +71,7 @@ Mã VietQR chỉ là ảnh để mở app ngân hàng; tiền đi qua hệ thố
 - **Do khách tự khai, chưa phải xác nhận của ngân hàng.** Mỗi dòng có nút **Đánh dấu khớp** (`reconciled`) để cô dâu chú rể tick sau khi so với sao kê. Khách không tự đánh dấu được: `POST /api/gifts` bỏ qua mọi trường `reconciled`, `id`, `createdAt` gửi lên.
 - Bảng `gifts` (migration v3 cho cả SQLite và PostgreSQL): `id, site, couple, recipient, name, amount, message, reconciled, created_at`. `amount` là số nguyên đồng, `NULL` nếu khách không ghi; trần 10 tỷ; CSDL cũng có `CHECK` (số tiền > 0, người nhận groom/bride). **Không lưu số tài khoản hay bất kỳ thông tin ngân hàng nào của khách.**
 - `recipient` = thẻ QR khách đang xem (Chú rể / Cô dâu). Thiệp một bên (`groom:` / `bride:`) chỉ nhận đúng người nhận của bên đó.
-- Dữ liệu này **riêng tư**: không có API công khai nào đọc lại, không lẫn vào sổ lưu bút hay danh sách RSVP; chỉ admin (cần `ADMIN_KEY`) đọc được. Dùng chung giới hạn tốc độ với RSVP.
+- Dữ liệu này **riêng tư**: không có API công khai nào đọc lại, không lẫn vào sổ lưu bút hay danh sách RSVP; chỉ admin (cần `ADMIN_KEY`) đọc được. Có giới hạn tốc độ cùng mức với RSVP (mặc định 20 lần / IP / 15 phút) nhưng **mỗi API đếm riêng**: gửi RSVP không làm hết lượt báo mừng cưới và ngược lại.
 - Frontend chỉ hiện nút khi thiệp chạy cùng backend (`apiEndpoint` có giá trị); chế độ demo không có nơi nhận nên ẩn. Số tiền gõ như `1.500.000` được chấp nhận; `500k` bị từ chối kèm hướng dẫn (tránh hiểu nhầm thành 500 đồng).
 - **Giới hạn đã biết:** khách bấm gửi 2 lần (ví dụ tải lại trang) sẽ thành 2 dòng, chưa có tự gộp trùng; chưa có nút xoá dòng trong `/admin` (xoá bằng SQL nếu cần). Muốn tự động khớp với ngân hàng thì cần dịch vụ thông báo biến động số dư (SePay, Casso/payOS…) — chưa làm, chưa kiểm tra phí/ngân hàng hỗ trợ.
 
@@ -87,7 +87,7 @@ Mở `https://<tên-miền>/admin/`, nhập `ADMIN_KEY` (Render → Environment)
 ## Bảo mật đã có
 
 - Dữ liệu được kiểm tra chặt (độ dài, kiểu, khoá `site` đúng mẫu); giờ gửi do server quyết định.
-- Giới hạn 20 lần gửi / IP / 15 phút (đổi được trong `.env`); body tối đa 10 KB.
+- Giới hạn 20 lần gửi / IP / 15 phút cho **mỗi** API gửi dữ liệu (`/api/rsvps` và `/api/gifts` đếm riêng; đổi mức trong `.env`); body tối đa 10 KB.
 - API quản trị tắt cho đến khi đặt `ADMIN_KEY`; so khoá bằng `timingSafeEqual`.
 - CSV chặn "CSV injection" (ô bắt đầu bằng `=`, `+`, `-`, `@`).
 - Chỉ nghe `127.0.0.1` theo mặc định; CORS tắt trừ khi liệt kê origin trong `CORS_ORIGINS`.
