@@ -1,10 +1,24 @@
 /* Khối 8: MỪNG CƯỚI — khối trên trang + nội dung modal VietQR */
 (function (W) {
   'use strict';
-  var cfg = W.cfg, $ = W.$, esc = W.esc, GIFT_TAB = W.GIFT_TAB, tabsBar = W.tabsBar, tabPanels = W.tabPanels, sectionHead = W.sectionHead;
+  var cfg = W.cfg, $ = W.$, esc = W.esc, GIFT_TAB = W.GIFT_TAB, tabsBar = W.tabsBar, tabPanels = W.tabPanels, heartSvg = W.heartSvg;
+
+  var DEFAULT_THANKS = 'Cảm ơn tình cảm của mọi người đã dành cho chúng mình!';
+
+  // Tiêu đề riêng của khối quà: chữ viết tay lớn + một câu cảm ơn (câu thường, không viết hoa/giãn chữ như các khối khác).
+  // Có thể đổi câu cảm ơn bằng config tuỳ chọn `gifts.thanks`.
+  function giftHead() {
+    var thanks = cfg.gifts && typeof cfg.gifts.thanks === 'string' && cfg.gifts.thanks.trim() ? cfg.gifts.thanks.trim() : DEFAULT_THANKS;
+    return '<header class="reveal mb-10 text-center">' +
+      '<h2 class="font-script text-[40px] leading-tight text-gold">Hộp mừng cưới</h2>' +
+      '<p class="text-balance mx-auto mt-2 max-w-[300px] text-[14px] leading-6 text-muted">' + esc(thanks) + '</p>' +
+      '<div class="mx-auto mt-4 flex items-center justify-center gap-3 text-gold/80" aria-hidden="true">' +
+      '<span class="h-px w-12 bg-gradient-to-r from-transparent to-gold/60"></span>' + heartSvg('h-3 w-3') +
+      '<span class="h-px w-12 bg-gradient-to-l from-transparent to-gold/60"></span></div></header>';
+  }
 
   function renderGiftSection() {
-    return '<section id="gift" class="px-6 py-20 text-center">' + sectionHead('Wedding Gift', 'Hộp mừng cưới') +
+    return '<section id="gift" class="px-6 py-20 text-center">' + giftHead() +
       '<div class="reveal mx-auto max-w-[360px] rounded-[28px] border border-gold/15 bg-card px-6 py-8 shadow-soft">' +
       '<div class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-soft text-gold ring-8 ring-soft/50"><i data-lucide="gift" class="h-9 w-9"></i></div>' +
       '<p class="text-balance mt-5 text-[14px] leading-7 text-muted">Sự hiện diện của bạn là món quà ý nghĩa nhất. Nếu không tiện đến chung vui, bạn có thể gửi lời chúc phúc qua mã QR.</p>' +

@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const cors = require('cors');
 const apiRouter = require('./routes');
@@ -33,7 +34,16 @@ function createApp({ db, config }) {
   app.use('/api', apiRouter({ repo, config }), apiNotFound);
 
   if (fs.existsSync(config.frontendDir)) {
-    app.use(express.static(config.frontendDir, { dotfiles: 'ignore', maxAge: config.env === 'production' ? '1h' : 0 }));
+    // Ảnh/css/js/font cache 1 giờ (production); HTML và file config luôn phải kiểm tra lại (ETag) để sửa thông tin thiệp có hiệu lực ngay.
+    const revalidate = (file) => {
+      const rel = path.relative(config.frontendDir, file).split(path.sep);
+      return rel[0] === 'configs' || rel.join('/') === 'config.js' || path.extname(file).toLowerCase() === '.html';
+    };
+    app.use(express.static(config.frontendDir, {
+      dotfiles: 'ignore',
+      maxAge: config.env === 'production' ? '1h' : 0,
+      setHeaders: (res, file) => { if (revalidate(file)) res.setHeader('Cache-Control', 'no-cache'); },
+    }));
   }
 
   app.use(errorHandler);
