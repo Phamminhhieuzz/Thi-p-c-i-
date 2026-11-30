@@ -178,7 +178,7 @@ window.WEDDING_CONFIG = {
       bankName: "VPBank",                // Tên ngân hàng hiển thị cho khách
       accountNo: "6367892005",           // Số tài khoản cô dâu (đã đối chiếu với ảnh QR khách gửi)
       accountName: "SAI MINH NGUYET",    // Tên chủ tài khoản (IN HOA, không dấu)
-      addInfo: "Mung cuoi Minh Nguyet",  // Nội dung chuyển khoản gợi ý (không dấu, để "" nếu không cần)
+      addInfo: "",                       // Cố ý để trống (30/11/2026): mã QR có sẵn nội dung thì app Techcombank, Vietcombank khoá ô nội dung → khách không tự ghi tên/lời chúc được
     },
   },
 
