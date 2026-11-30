@@ -8,7 +8,7 @@
     var img = safeUrl(h.image);
     return '<section id="hero" class="hero relative w-full overflow-hidden bg-ink text-white">' +
       (img ? '<img src="' + esc(img) + '" alt="Ảnh cưới ' + esc(ctx.people.groom.shortName) + ' và ' + esc(ctx.people.bride.shortName) + '" fetchpriority="high" class="hero-img absolute inset-0 h-full w-full object-cover" />' : '') +
-      '<div class="absolute inset-0 bg-gradient-to-b from-black/40 via-black/5 to-black/80"></div>' +
+      '<div class="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/60"></div>' +
       '<div class="absolute inset-x-0 top-0 px-6 pt-12 text-center">' +
       '<p class="hero-item text-[11px] uppercase tracking-[0.5em] text-white/85" style="--d:150ms">' + esc(h.subtitle || 'Save the date') + '</p></div>' +
       '<div class="absolute inset-x-0 bottom-0 px-7 pb-36 text-center">' +

@@ -19,12 +19,12 @@ window.WEDDING_CONFIG = {
   // 1. MÀU SẮC GIAO DIỆN (mã HEX dạng #RRGGBB)
   // ---------------------------------------------------------------------------
   theme: {
-    background: "#FAF8F5", // Nền chính của thiệp (kem)
+    background: "#FFF9F6", // Nền chính của thiệp (trắng hồng nhạt, sáng)
     surface: "#FFFFFF",    // Nền các thẻ nội dung (lịch, địa điểm, form…)
-    text: "#2C2A29",       // Màu chữ chính (nâu đen)
-    muted: "#8A8178",      // Màu chữ phụ, chú thích
-    accent: "#9E7B56",     // Màu nhấn: nút, icon, tiêu đề chữ ký (vàng đồng)
-    accentSoft: "#EFE7DC", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính
+    text: "#3B2A30",       // Màu chữ chính (nâu mận đậm)
+    muted: "#85696F",      // Màu chữ phụ, chú thích
+    accent: "#B8485F",     // Màu nhấn: nút, icon, tiêu đề chữ ký (hồng đào)
+    accentSoft: "#FCE9ED", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính
   },
 
   // ---------------------------------------------------------------------------
@@ -40,7 +40,7 @@ window.WEDDING_CONFIG = {
   // 3. MÀN HÌNH MỞ THIỆP (lớp phủ đầu tiên, có nút "Mở thiệp")
   // ---------------------------------------------------------------------------
   cover: {
-    image: "https://images.unsplash.com/photo-1759271493839-be0cf1d86537?auto=format&fit=crop&w=1080&q=80", // Ảnh nền màn hình mở thiệp (nên dùng ảnh dọc)
+    image: "https://images.unsplash.com/photo-1710587385535-c406510a1c22?auto=format&fit=crop&w=1080&q=80", // Ảnh nền màn hình mở thiệp (nên dùng ảnh dọc)
     greeting: "Trân trọng kính mời", // Dòng chữ nhỏ phía trên cùng
     buttonText: "Mở thiệp",          // Chữ trên nút mở thiệp
   },
