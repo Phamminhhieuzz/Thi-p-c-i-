@@ -7,7 +7,8 @@ services:
     plan: free
     # Cài thư viện backend, rồi bật lưu RSVP thật cho bản deploy (apiEndpoint "/api") mà không đổi config.js trong repo
     # (giữ "" trong repo để mở bằng double-click / Live Server vẫn chạy chế độ demo).
-    buildCommand: npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/config.js && grep -q 'apiEndpoint: "/api",' frontend/config.js
+    buildCommand: |-
+      npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/config.js && grep -q 'apiEndpoint: "/api",' frontend/config.js
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
