@@ -1,0 +1,64 @@
+'use strict';
+/** Bản PostgreSQL của repository RSVP — cùng giao diện, cùng kết quả trả về như bản SQLite (rsvpRepository.js). */
+
+// Lỗi mất kết nối (Neon/Supabase cắt kết nối nhàn rỗi, restart…) → thử lại 1 lần với kết nối mới
+const isConnectionError = (err) =>
+  /^(08|57P0[123])/.test(String(err.code || '')) ||
+  ['ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ECONNREFUSED'].includes(err.code) ||
+  /Connection terminated|terminated unexpectedly|Client has encountered a connection error/i.test(err.message || '');
+
+function createPgRsvpRepository(pool) {
+  const query = async (text, values) => {
+    try { return await pool.query(text, values); } catch (err) {
+      if (!isConnectionError(err)) throw err;
+      return pool.query(text, values);
+    }
+  };
+  const iso = (d) => (d instanceof Date ? d.toISOString() : String(d));
+
+  return {
+    kind: 'postgres',
+    /** Lưu 1 RSVP; giờ tạo do server quyết định (không tin giờ của client). */
+    async create(rsvp) {
+      const createdAt = new Date().toISOString();
+      const { rows } = await query(
+        `INSERT INTO rsvps (site, invitation_type, couple, name, side, attending, guests, message, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+        [rsvp.site, rsvp.invitationType, rsvp.couple, rsvp.name, rsvp.side, Boolean(rsvp.attending), rsvp.guests, rsvp.message, createdAt]
+      );
+      return { id: Number(rows[0].id), createdAt };
+    },
+    async listWishes(site, limit = 200) {
+      const { rows } = await query(
+        `SELECT name, side, message, created_at AS "createdAt"
+           FROM rsvps WHERE site = $1 AND message <> ''
+          ORDER BY created_at DESC, id DESC LIMIT $2`,
+        [site, limit]
+      );
+      return rows.map((r) => ({ ...r, createdAt: iso(r.createdAt) }));
+    },
+    async listAll(site = null) {
+      const { rows } = await query(
+        `SELECT id, site, invitation_type AS "invitationType", couple, name, side, attending, guests, message, created_at AS "createdAt"
+           FROM rsvps WHERE ($1::text IS NULL OR site = $1)
+          ORDER BY created_at DESC, id DESC`,
+        [site]
+      );
+      return rows.map((r) => ({ ...r, id: Number(r.id), createdAt: iso(r.createdAt) }));
+    },
+    async summary(site = null) {
+      const { rows } = await query(
+        `SELECT site, side,
+                COUNT(*)::int                                                         AS "responses",
+                COUNT(*) FILTER (WHERE attending)::int                                AS "attendingResponses",
+                COALESCE(SUM(CASE WHEN attending THEN guests ELSE 0 END), 0)::int     AS "guests"
+           FROM rsvps WHERE ($1::text IS NULL OR site = $1)
+          GROUP BY site, side ORDER BY site COLLATE "C", side COLLATE "C"`,
+        [site]
+      );
+      return rows;
+    },
+  };
+}
+
+module.exports = { createPgRsvpRepository, isConnectionError };

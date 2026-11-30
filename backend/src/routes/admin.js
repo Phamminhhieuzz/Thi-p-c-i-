@@ -25,9 +25,9 @@ module.exports = function adminRoutes({ repo, config }) {
     return { site: req.query.site };
   };
 
-  router.get('/admin/rsvps', (req, res) => {
+  router.get('/admin/rsvps', async (req, res) => {
     const filter = siteFilter(req, res); if (!filter) return undefined;
-    const rows = repo.listAll(filter.site);
+    const rows = await repo.listAll(filter.site);
     res.set('Cache-Control', 'no-store');
     if (req.query.format === 'csv') {
       res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rsvps.csv"' });
@@ -36,9 +36,9 @@ module.exports = function adminRoutes({ repo, config }) {
     return res.json({ total: rows.length, rsvps: rows });
   });
 
-  router.get('/admin/summary', (req, res) => {
+  router.get('/admin/summary', async (req, res) => {
     const filter = siteFilter(req, res); if (!filter) return undefined;
-    const groups = repo.summary(filter.site);
+    const groups = await repo.summary(filter.site);
     const totals = groups.reduce((t, g) => ({
       responses: t.responses + g.responses,
       attendingResponses: t.attendingResponses + g.attendingResponses,

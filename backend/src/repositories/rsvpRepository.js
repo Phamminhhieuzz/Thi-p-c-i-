@@ -1,5 +1,5 @@
 'use strict';
-/** Toàn bộ câu lệnh SQL nằm ở đây — các lớp khác không viết SQL. */
+/** Bản SQLite của repository RSVP. Câu lệnh SQL chỉ nằm trong thư mục này; các hàm trả Promise để cùng giao diện với bản PostgreSQL (pgRsvpRepository.js). */
 
 function createRsvpRepository(db) {
   const insert = db.prepare(
@@ -26,19 +26,20 @@ function createRsvpRepository(db) {
   );
 
   return {
+    kind: 'sqlite',
     /** Lưu 1 RSVP; giờ tạo do server quyết định (không tin giờ của client). */
-    create(rsvp) {
+    async create(rsvp) {
       const createdAt = new Date().toISOString();
       const info = insert.run({ ...rsvp, attending: rsvp.attending ? 1 : 0, createdAt });
       return { id: Number(info.lastInsertRowid), createdAt };
     },
-    listWishes(site, limit = 200) {
+    async listWishes(site, limit = 200) {
       return selectWishes.all(site, limit);
     },
-    listAll(site = null) {
+    async listAll(site = null) {
       return selectAll.all({ site }).map((row) => ({ ...row, attending: row.attending === 1 }));
     },
-    summary(site = null) {
+    async summary(site = null) {
       return selectSummary.all({ site });
     },
   };

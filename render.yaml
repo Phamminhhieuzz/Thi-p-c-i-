@@ -21,3 +21,8 @@ services:
         value: "1"
       - key: ADMIN_KEY          # Render tự sinh; xem trong Dashboard → Environment để gọi /api/admin/*
         generateValue: true
+      # Link kết nối PostgreSQL (Neon / Supabase…) để RSVP KHÔNG mất khi deploy lại. Chứa mật khẩu nên KHÔNG ghi vào file này:
+      # sync:false = Render hỏi giá trị khi tạo Blueprint (hoặc dán sau ở Dashboard → Environment). Thiếu biến này server vẫn chạy
+      # nhưng lưu bằng SQLite tạm trên máy chủ và in cảnh báo (xem /api/health: "storage").
+      - key: DATABASE_URL
+        sync: false

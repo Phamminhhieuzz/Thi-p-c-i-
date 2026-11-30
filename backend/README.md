@@ -1,6 +1,6 @@
 # Backend thiệp cưới
 
-Node.js ≥ 22.13 · Express 5 · SQLite có sẵn trong Node (`node:sqlite`, không cần cài hay biên dịch gì thêm). Nhận RSVP và lời chúc từ frontend, đồng thời phục vụ luôn thư mục `../frontend` nên chạy một lệnh là có đủ cả trang lẫn API.
+Node.js ≥ 22.13 · Express 5 · lưu dữ liệu bằng **PostgreSQL** (khi có `DATABASE_URL`, dùng để deploy) hoặc **SQLite** có sẵn trong Node (`node:sqlite`, chạy local không cần cài gì). Nhận RSVP và lời chúc từ frontend, đồng thời phục vụ luôn thư mục `../frontend` nên chạy một lệnh là có đủ cả trang lẫn API.
 
 ## Chạy
 
@@ -18,17 +18,19 @@ Cấu hình bằng biến môi trường: chép `.env.example` thành `.env` r�
 ```
 backend/
 ├── src/
-│   ├── server.js            ← điểm vào: mở DB, listen, tắt êm khi Ctrl+C
+│   ├── server.js            ← điểm vào: mở kho dữ liệu, listen, tắt êm khi Ctrl+C
 │   ├── app.js               ← lắp ráp Express (dùng chung cho server và test)
 │   ├── config.js            ← đọc biến môi trường
+│   ├── storage.js           ← chọn kho dữ liệu: có DATABASE_URL → PostgreSQL, không → SQLite
+│   ├── pgdb.js              ← kết nối PostgreSQL + migration (bảng schema_migrations)
 │   ├── db.js                ← mở SQLite + migration (PRAGMA user_version)
 │   ├── routes/              ← health · wishes · rsvps · admin (mỗi file 1 nhóm API)
 │   ├── validators/rsvp.js   ← kiểm tra & làm sạch dữ liệu client gửi lên
-│   ├── repositories/        ← toàn bộ câu SQL
+│   ├── repositories/        ← toàn bộ câu SQL (bản SQLite và bản PostgreSQL, cùng giao diện)
 │   ├── middleware/          ← adminAuth · rateLimit · errorHandler · securityHeaders
 │   └── utils/csv.js         ← xuất CSV cho Excel
-├── test/api.test.js         ← test API bằng node:test
-├── data/                    ← file SQLite (wedding.db) sinh ra ở đây, không đưa lên git
+├── test/                    ← api.test.js (API) · repository.test.js (SQLite luôn chạy; PostgreSQL chạy khi đặt TEST_DATABASE_URL)
+├── data/                    ← file SQLite (wedding.db) sinh ra ở đây khi không dùng PostgreSQL, không đưa lên git
 └── .env.example
 ```
 
@@ -57,4 +59,13 @@ Lỗi luôn trả JSON `{error, message}`: `400` sai dữ liệu (kèm `details`
 
 ## Triển khai (gợi ý)
 
-Chạy `npm start` sau nginx / Render / Railway, đặt `HOST=0.0.0.0`, `ADMIN_KEY` dài ngẫu nhiên, `TRUST_PROXY=1`. Cần ổ đĩa bền cho thư mục `data/` (file SQLite). Nếu frontend để ở host khác thì điền `CORS_ORIGINS` và đặt `apiEndpoint` thành link đầy đủ.
+Chạy `npm start` sau nginx / Render / Railway, đặt `HOST=0.0.0.0`, `ADMIN_KEY` dài ngẫu nhiên, `TRUST_PROXY=1`, và **`DATABASE_URL`** (PostgreSQL: Neon, Supabase…) để RSVP không mất khi redeploy. Không có `DATABASE_URL` thì lưu bằng SQLite — chỉ bền khi có ổ đĩa bền cho thư mục `data/`; trên Render server in cảnh báo. `GET /api/health` trả `storage: "postgres"` hoặc `"sqlite"` để kiểm tra nhanh. Nếu frontend để ở host khác thì điền `CORS_ORIGINS` và đặt `apiEndpoint` thành link đầy đủ.
+
+## Kiểm thử
+
+```
+npm test                                                       # SQLite (PostgreSQL bị bỏ qua)
+TEST_DATABASE_URL=postgres://… npm test                        # thêm bộ kiểm tra PostgreSQL
+```
+
+`TEST_DATABASE_URL` phải trỏ vào một CSDL **dùng riêng để thử** — mỗi test xoá sạch bảng `rsvps`. Không bao giờ dùng link của thiệp thật.
