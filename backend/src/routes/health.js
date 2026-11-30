@@ -1,8 +1,9 @@
 'use strict';
 const { Router } = require('express');
 
-module.exports = function healthRoutes() {
+module.exports = function healthRoutes({ repo }) {
   const router = Router();
-  router.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+  // storage = 'postgres' | 'sqlite' → kiểm tra nhanh bản deploy có đang dùng đúng kho dữ liệu bền hay không (không hỏi DB, không lộ thông tin nhạy cảm)
+  router.get('/health', (req, res) => res.json({ status: 'ok', storage: repo && repo.kind, time: new Date().toISOString() }));
   return router;
 };

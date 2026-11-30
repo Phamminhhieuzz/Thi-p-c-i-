@@ -5,7 +5,7 @@ Thiệp cưới mobile-first (Nhà Trai · Nhà Gái · Chung hai họ), gồm h
 ```
 thiep-cuoi/
 ├── frontend/   ← giao diện thiệp (HTML/CSS/JS thuần, không cần build)
-├── backend/    ← API nhận RSVP + lời chúc (Node.js, Express, SQLite)
+├── backend/    ← API nhận RSVP + lời chúc (Node.js, Express, PostgreSQL hoặc SQLite)
 ├── CLAUDE.md   ← ghi nhớ dự án cho Claude
 └── package.json (lệnh tắt ở thư mục gốc)
 ```

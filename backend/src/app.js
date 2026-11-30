@@ -12,10 +12,11 @@ const { securityHeaders } = require('./middleware/securityHeaders');
  * Tạo ứng dụng Express (chưa listen) để dùng cho cả server thật lẫn test.
  *  - /api/*  : REST API
  *  - còn lại : phục vụ file tĩnh của thư mục frontend
+ * Truyền `repo` (từ storage.js) hoặc `db` (SQLite, dùng cho test).
  */
-function createApp({ db, config }) {
+function createApp({ db, repo: givenRepo, config }) {
   const app = express();
-  const repo = createRsvpRepository(db);
+  const repo = givenRepo || createRsvpRepository(db); // test cũ truyền db (SQLite); server thật truyền repo từ storage.js
 
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);

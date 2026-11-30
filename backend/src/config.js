@@ -24,7 +24,9 @@ module.exports = Object.freeze({
   env: process.env.NODE_ENV || 'development',
   host: process.env.HOST || '127.0.0.1',
   port: toPositiveInt(process.env.PORT, 3000),
-  dbPath: path.resolve(ROOT, process.env.DB_PATH || 'data/wedding.db'),
+  dbPath: path.resolve(ROOT, process.env.DB_PATH || 'data/wedding.db'), // chỉ dùng khi KHÔNG có DATABASE_URL (SQLite)
+  databaseUrl: String(process.env.DATABASE_URL || '').trim(),             // có giá trị = dùng PostgreSQL (xem storage.js)
+  databaseSsl: String(process.env.DATABASE_SSL || '').trim().toLowerCase(), // '' = tự nhận · 'off' = tắt SSL · 'no-verify' = mã hoá nhưng không xác minh chứng chỉ
   frontendDir: path.resolve(ROOT, process.env.FRONTEND_DIR || '../frontend'),
   corsOrigins: toList(process.env.CORS_ORIGINS), // rỗng = chỉ cùng origin; "*" = mọi origin
   adminKey: process.env.ADMIN_KEY || '',          // rỗng = tắt các API /api/admin
