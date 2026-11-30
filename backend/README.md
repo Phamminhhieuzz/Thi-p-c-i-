@@ -27,8 +27,9 @@ backend/
 │   ├── routes/              ← health · wishes · rsvps · admin (mỗi file 1 nhóm API)
 │   ├── validators/rsvp.js   ← kiểm tra & làm sạch dữ liệu client gửi lên
 │   ├── repositories/        ← toàn bộ câu SQL (bản SQLite và bản PostgreSQL, cùng giao diện)
-│   ├── middleware/          ← adminAuth · rateLimit · errorHandler · securityHeaders
+│   ├── middleware/          ← adminAuth · rateLimit · errorHandler · securityHeaders (kèm header riêng cho /admin)
 │   └── utils/csv.js         ← xuất CSV cho Excel
+├── admin/                   ← trang quản trị xem khách phản hồi (index.html · admin.js · admin.css), phục vụ ở /admin
 ├── test/                    ← api.test.js (API) · repository.test.js (SQLite luôn chạy; PostgreSQL chạy khi đặt TEST_DATABASE_URL)
 ├── data/                    ← file SQLite (wedding.db) sinh ra ở đây khi không dùng PostgreSQL, không đưa lên git
 └── .env.example
@@ -43,10 +44,20 @@ backend/
 | `POST /api/rsvps` | frontend | Lưu RSVP. Body JSON: `site, invitationType, couple, name, side, attending, guests, message`. Trả `201 {ok, id, createdAt}` |
 | `GET /api/admin/rsvps?site=&format=csv` | chủ thiệp | Toàn bộ RSVP (JSON, hoặc CSV mở thẳng bằng Excel). Cần `X-Admin-Key` |
 | `GET /api/admin/summary?site=` | chủ thiệp | Tổng số phản hồi / số người đi / số khách theo từng bên |
+| `GET /admin/` | chủ thiệp | Trang quản trị (HTML tĩnh). Mở trang không cần khoá nhưng phải nhập `ADMIN_KEY` mới xem được dữ liệu (xem mục dưới) |
 
 `site` là khoá nhận diện một thiệp, frontend tự tạo theo mẫu `both:ten-chu-re-ten-co-dau` (không dấu). Nhờ đó một backend phục vụ được nhiều thiệp cùng lúc.
 
 Lỗi luôn trả JSON `{error, message}`: `400` sai dữ liệu (kèm `details` theo từng trường), `401` sai khoá quản trị, `413` body quá lớn, `429` gửi quá nhiều, `503` chưa bật API quản trị.
+
+## Trang quản trị `/admin`
+
+Mở `https://<tên-miền>/admin/`, nhập `ADMIN_KEY` (Render → Environment) để xem: tổng số lượt phản hồi, số người sẽ tham dự, tổng số khách, bảng theo bên, danh sách chi tiết có lọc theo thiệp / bên / tham dự và ô tìm theo tên hoặc lời chúc (không phân biệt dấu), nút **Tải CSV** (mở được bằng Excel) và **Làm mới**.
+
+- Khoá chỉ gửi bằng header `X-Admin-Key`, không nằm trên địa chỉ trang; lưu trong `sessionStorage` của tab (đóng tab là mất), nút **Đăng xuất** xoá ngay. Không dùng cookie.
+- Trang không tải gì từ bên ngoài, CSP chỉ cho script/CSS cùng máy chủ, không cho nhúng iframe, có `noindex`, không cache. Tên và lời chúc luôn được hiển thị như chữ thường (không chạy HTML).
+- Chưa đặt `ADMIN_KEY` thì trang báo rõ và API trả 503.
+- Bộ lọc, tìm kiếm và bảng chạy ngay trên trình duyệt từ một lần tải toàn bộ danh sách; hợp với vài trăm đến vài nghìn lượt phản hồi. Nút **Tải CSV** chỉ lọc theo thiệp đang chọn.
 
 ## Bảo mật đã có
 

@@ -199,3 +199,24 @@ test('API lạ → 404 JSON; serve frontend: / và file tĩnh; header bảo mậ
   assert.notEqual((await t.call('/..%2f..%2fbackend%2fpackage.json')).status, 200); // không thoát khỏi thư mục frontend
   t.close();
 });
+
+test('/admin: phục vụ trang quản trị tĩnh với header chặt, không lộ dữ liệu khi chưa có khoá', async () => {
+  const t = await boot();
+  const redirect = await t.call('/admin', { redirect: 'manual' });
+  assert.equal(redirect.status, 301);
+  const page = await t.call('/admin/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.match(page.headers.get('x-robots-tag'), /noindex/);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  assert.doesNotMatch(page.headers.get('content-security-policy'), /unsafe-inline/);
+  const html = await page.text();
+  assert.match(html, /name="robots" content="noindex/);
+  assert.doesNotMatch(html, /khoa-test/); // khoá thật không bao giờ nằm trong trang
+  assert.equal((await t.call('/admin/admin.js')).status, 200);
+  assert.equal((await t.call('/admin/admin.css')).status, 200);
+  assert.equal((await t.call('/api/admin/rsvps')).status, 401); // trang là giao diện, dữ liệu vẫn sau khoá
+  t.close();
+});

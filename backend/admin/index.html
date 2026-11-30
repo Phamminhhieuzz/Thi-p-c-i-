@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light">
+  <title>Quản trị RSVP</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- Màn đăng nhập: chỉ cần khoá quản trị (ADMIN_KEY). Khoá không bao giờ nằm trên địa chỉ trang. -->
+  <main id="login" class="wrap narrow" hidden>
+    <section class="card">
+      <h1>Quản trị thiệp cưới</h1>
+      <p class="muted">Nhập khoá quản trị (biến <code>ADMIN_KEY</code> trên Render) để xem danh sách khách phản hồi.</p>
+      <form id="login-form">
+        <label for="key">Khoá quản trị</label>
+        <input id="key" name="key" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn primary" id="login-btn">Đăng nhập</button>
+        <p id="login-msg" class="msg" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- Bảng điều khiển -->
+  <main id="app" class="wrap" hidden>
+    <header class="bar">
+      <h1>Khách phản hồi</h1>
+      <div class="actions">
+        <span id="updated" class="muted small"></span>
+        <button type="button" class="btn" id="refresh-btn">Làm mới</button>
+        <button type="button" class="btn" id="csv-btn" title="Tải toàn bộ phản hồi của thiệp đang chọn (bỏ qua ô tìm kiếm và các bộ lọc khác)">Tải CSV</button>
+        <button type="button" class="btn ghost" id="logout-btn">Đăng xuất</button>
+      </div>
+    </header>
+
+    <p id="status" class="msg" role="status" hidden></p>
+
+    <section class="stats" aria-label="Tổng hợp">
+      <div class="stat"><span class="num" id="st-responses">0</span><span class="lbl">Lượt phản hồi</span></div>
+      <div class="stat good"><span class="num" id="st-attending">0</span><span class="lbl">Sẽ tham dự</span></div>
+      <div class="stat"><span class="num" id="st-guests">0</span><span class="lbl">Tổng số khách</span></div>
+      <div class="stat bad"><span class="num" id="st-absent">0</span><span class="lbl">Không tham dự</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Theo bên</h2>
+      <div class="scroll">
+        <table class="tbl small-tbl" id="side-table">
+          <thead><tr><th>Bên</th><th class="r">Phản hồi</th><th class="r">Tham dự</th><th class="r">Số khách</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="filters">
+        <label>Thiệp
+          <select id="f-site"></select>
+        </label>
+        <label>Bên
+          <select id="f-side"></select>
+        </label>
+        <label>Tham dự
+          <select id="f-att">
+            <option value="">Tất cả</option>
+            <option value="yes">Có</option>
+            <option value="no">Không</option>
+          </select>
+        </label>
+        <label class="grow">Tìm theo tên hoặc lời chúc
+          <input id="f-q" type="search" placeholder="Gõ để tìm…" autocomplete="off">
+        </label>
+      </div>
+      <p class="muted small" id="count"></p>
+      <div class="scroll">
+        <table class="tbl" id="rsvp-table">
+          <thead>
+            <tr><th>Thời gian</th><th>Họ tên</th><th>Bên</th><th>Tham dự</th><th class="r">Số người</th><th>Lời chúc</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="empty" class="muted center" hidden>Chưa có phản hồi nào khớp bộ lọc.</p>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
