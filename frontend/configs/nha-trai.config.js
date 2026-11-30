@@ -180,7 +180,7 @@ window.WEDDING_CONFIG = {
       bankName: "Techcombank",           // Tên ngân hàng hiển thị cho khách
       accountNo: "83666666666686",       // Số tài khoản chú rể (đã đối chiếu với ảnh QR khách gửi)
       accountName: "DAM DINH KET",       // Tên chủ tài khoản (IN HOA, không dấu)
-      addInfo: "Mung cuoi Dinh Ket",     // Nội dung chuyển khoản gợi ý (không dấu, để "" nếu không cần)
+      addInfo: "",                       // Cố ý để trống (30/11/2026): mã QR có sẵn nội dung thì app Techcombank, Vietcombank khoá ô nội dung → khách không tự ghi tên/lời chúc được
     },
   },
 
