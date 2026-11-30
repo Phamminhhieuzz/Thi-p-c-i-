@@ -21,7 +21,9 @@
         '<p class="text-[11px] font-medium uppercase tracking-[0.35em] text-muted">' + PERSON_LABEL[k] + '</p>' +
         '<p' + (ctx.isBoth ? ' data-fit="couple"' : '') + ' class="mt-1 whitespace-nowrap font-script text-[clamp(34px,10vw,44px)] leading-[1.3] text-gold">' + esc(p.shortName) + '</p>' +
         (p.fullName ? '<p class="mt-1 text-[13.5px] text-ink/85">' + esc(p.fullName) + '</p>' : '') +
-        (p.role ? '<p class="mt-0.5 text-[12.5px] italic text-muted">' + esc(p.role) + '</p>' : '') +
+        (p.role ? '<p class="mt-0.5 text-[12.5px] italic text-muted">' + esc(p.role) + '</p>'
+          // Thiệp chung: bên kia có thứ bậc mà bên này để trống → chừa 1 dòng để 2 tên vẫn thẳng hàng
+          : (ctx.isBoth && (cfg[k === 'groom' ? 'bride' : 'groom'] || {}).role ? '<p class="mt-0.5 text-[12.5px]" aria-hidden="true">&nbsp;</p>' : '')) +
         '</div>';
     };
     var parentsGrid = '<div class="relative grid grid-cols-1 gap-8 min-[360px]:grid-cols-2 min-[360px]:gap-5">' +
