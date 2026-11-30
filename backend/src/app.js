@@ -6,11 +6,12 @@ const cors = require('cors');
 const apiRouter = require('./routes');
 const { createRsvpRepository } = require('./repositories/rsvpRepository');
 const { errorHandler, apiNotFound } = require('./middleware/errorHandler');
-const { securityHeaders } = require('./middleware/securityHeaders');
+const { securityHeaders, adminPageHeaders } = require('./middleware/securityHeaders');
 
 /**
  * Tạo ứng dụng Express (chưa listen) để dùng cho cả server thật lẫn test.
  *  - /api/*  : REST API
+ *  - /admin  : trang quản trị tĩnh (thư mục backend/admin; cần nhập ADMIN_KEY để xem dữ liệu)
  *  - còn lại : phục vụ file tĩnh của thư mục frontend
  * Truyền `repo` (từ storage.js) hoặc `db` (SQLite, dùng cho test).
  */
@@ -33,6 +34,8 @@ function createApp({ db, repo: givenRepo, config }) {
   // text/plain vẫn được đọc như JSON để tương thích client cũ (tránh CORS preflight)
   app.use('/api', express.json({ limit: '10kb', type: ['application/json', 'text/plain'] }));
   app.use('/api', apiRouter({ repo, config }), apiNotFound);
+
+  app.use('/admin', adminPageHeaders, express.static(path.resolve(__dirname, '..', 'admin'), { dotfiles: 'ignore', index: 'index.html' }));
 
   if (fs.existsSync(config.frontendDir)) {
     // Ảnh/css/js/font cache 1 giờ (production); HTML và file config luôn phải kiểm tra lại (ETag) để sửa thông tin thiệp có hiệu lực ngay.
