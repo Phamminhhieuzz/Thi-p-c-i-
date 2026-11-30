@@ -19,12 +19,12 @@ window.WEDDING_CONFIG = {
   // 1. MÀU SẮC GIAO DIỆN (mã HEX dạng #RRGGBB)
   // ---------------------------------------------------------------------------
   theme: {
-    background: "#FFF9F6", // Nền chính của thiệp (trắng hồng nhạt, sáng)
+    background: "#FBF6EF", // Nền chính của thiệp (kem sáng)
     surface: "#FFFFFF",    // Nền các thẻ nội dung (lịch, địa điểm, form…)
-    text: "#3B2A30",       // Màu chữ chính (nâu mận đậm)
-    muted: "#85696F",      // Màu chữ phụ, chú thích
-    accent: "#B8485F",     // Màu nhấn: nút, icon, tiêu đề chữ ký (hồng đào)
-    accentSoft: "#FCE9ED", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính
+    text: "#3B2D24",       // Màu chữ chính (nâu cà phê đậm)
+    muted: "#76604F",      // Màu chữ phụ, chú thích (nâu be đậm)
+    accent: "#85603F",     // Màu nhấn: nút, icon, tiêu đề chữ ký (nâu caramel)
+    accentSoft: "#F3E8DB", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính (be nhạt)
   },
 
   // ---------------------------------------------------------------------------
@@ -58,14 +58,14 @@ window.WEDDING_CONFIG = {
   // 5. CÔ DÂU & CHÚ RỂ — thiệp Nhà Trai: tên Chú rể tự động đứng trước
   // ---------------------------------------------------------------------------
   groom: {
-    fullName: "Nguyễn Minh Khôi", // Họ tên đầy đủ của chú rể
-    shortName: "Minh Khôi",       // Tên gọi ngắn — hiển thị dạng chữ ký lớn
-    role: "Trưởng nam",           // Thứ bậc trong gia đình: Trưởng nam / Thứ nam / Út nam… (để "" nếu không ghi)
+    fullName: "Đàm Đình Kết", // Họ tên đầy đủ của chú rể
+    shortName: "Đình Kết",    // Tên gọi ngắn — hiển thị dạng chữ ký lớn
+    role: "Út nam",           // Thứ bậc trong gia đình: Trưởng nam / Thứ nam / Út nam… (để "" nếu không ghi)
   },
   bride: {
-    fullName: "Trần Ngọc Hân", // Họ tên đầy đủ của cô dâu
-    shortName: "Ngọc Hân",     // Tên gọi ngắn — hiển thị dạng chữ ký lớn
-    role: "Thứ nữ",            // Thứ bậc trong gia đình: Trưởng nữ / Thứ nữ / Út nữ… (để "" nếu không ghi)
+    fullName: "Sái Minh Nguyệt", // Họ tên đầy đủ của cô dâu
+    shortName: "Minh Nguyệt",    // Tên gọi ngắn — hiển thị dạng chữ ký lớn
+    role: "",                    // Thứ bậc trong gia đình: Trưởng nữ / Thứ nữ / Út nữ… (đang để trống vì chưa có thông tin)
   },
 
   // ---------------------------------------------------------------------------
@@ -73,14 +73,14 @@ window.WEDDING_CONFIG = {
   // ---------------------------------------------------------------------------
   parents: {
     groom: {
-      father: "Ông Nguyễn Văn Hùng",       // Bố chú rể (để "" nếu không ghi)
-      mother: "Bà Lê Thị Thu",             // Mẹ chú rể (để "" nếu không ghi)
-      address: "Cầu Giấy, Hà Nội",          // Địa chỉ Nhà Trai
+      father: "Ông Đàm Đình Tuyến",                      // Bố chú rể (để "" nếu không ghi)
+      mother: "Bà Nguyễn Thị Hồng",                      // Mẹ chú rể (để "" nếu không ghi)
+      address: "Thuỷ Lợi 2 - Sơn Đông - Sóc Sơn - Hà Nội", // Địa chỉ Nhà Trai
     },
     bride: {
-      father: "Ông Trần Đức Thịnh",        // Bố cô dâu
-      mother: "Bà Phạm Thị Mai",           // Mẹ cô dâu
-      address: "Tây Hồ, Hà Nội",            // Địa chỉ Nhà Gái
+      father: "Ông Sái Văn Mạnh",     // Bố cô dâu (để "" nếu không ghi)
+      mother: "Bà Nguyễn Thị Huyền",  // Mẹ cô dâu (để "" nếu không ghi)
+      address: "Số nhà 14, Ngõ Đồi 2 - Xóm Phong Mỹ - Thôn Bình An - Xã Trung Giã - Hà Nội", // Địa chỉ Nhà Gái
     },
   },
 
@@ -101,14 +101,14 @@ window.WEDDING_CONFIG = {
       title: "Tiệc cưới Nhà Trai",                    // Nhãn trên thẻ địa điểm
       ceremony: "Lễ Thành Hôn",                       // Dòng chữ ký dưới nhãn (để "" nếu không cần)
       date: "2026-12-27",                             // Ngày dương lịch (YYYY-MM-DD) — Chủ Nhật 27/12/2026
-      lunarDate: "Tức ngày 19 tháng 11 năm Bính Ngọ", // Ngày âm lịch (tự ghi; đã đối chiếu cho ngày mẫu)
-      guestTime: "10:30",                             // Giờ đón khách — đếm ngược tính tới giờ này
-      partyTime: "11:00",                             // Giờ khai tiệc
-      venue: "Trung tâm Tiệc cưới Hoa Sen",           // Tên nhà hàng / địa điểm
-      hall: "Sảnh Ngọc Lan – Tầng 2",                 // Sảnh / phòng tiệc (để "" nếu không có)
-      address: "Số 18 Phạm Hùng, Cầu Giấy, Hà Nội",   // Địa chỉ chi tiết
+      lunarDate: "Tức ngày 19 tháng 11 năm Bính Ngọ", // Ngày âm lịch (khách cung cấp)
+      guestTime: "15:00",                             // Giờ đón khách — đếm ngược tính tới giờ này (khách ghi "15:00 - 16:00")
+      partyTime: "16:00",                             // Giờ khai tiệc
+      venue: "Cổng chính Thuỷ Lợi 2",                 // Tên địa điểm
+      hall: "",                                       // Sảnh / phòng tiệc (để "" nếu không có)
+      address: "Vệ Sơn Đông, Sóc Sơn, TP. Hà Nội",    // Địa chỉ chi tiết (giữ nguyên theo khách ghi)
       // Link Google Maps: mở Google Maps → Chia sẻ → Sao chép đường liên kết (dạng https://maps.app.goo.gl/…)
-      mapUrl: "https://www.google.com/maps/search/?api=1&query=Trung+tâm+Tiệc+cưới+Hoa+Sen,+Số+18+Phạm+Hùng,+Cầu+Giấy,+Hà+Nội",
+      mapUrl: "https://maps.app.goo.gl/3XmGLo7TfE3dS6w69?g_st=ic",
     },
   },
 
@@ -117,10 +117,9 @@ window.WEDDING_CONFIG = {
   //    Gợi ý: house, users, wine, utensils, camera, heart, heart-handshake, gem, music, party-popper, cake
   // ---------------------------------------------------------------------------
   timeline: [
-    { time: "09:00", title: "Lễ Thành Hôn", description: "Làm lễ gia tiên tại tư gia Nhà Trai", icon: "house" }, // Mốc 1
-    { time: "10:30", title: "Đón khách", description: "Đón tiếp quý khách tại sảnh tiệc", icon: "users" },     // Mốc 2
-    { time: "11:00", title: "Khai tiệc", description: "Nâng ly chúc mừng và dùng bữa", icon: "wine" },          // Mốc 3
-    { time: "12:00", title: "Giao lưu & chụp ảnh", description: "Cùng lưu giữ những khoảnh khắc đáng nhớ", icon: "camera" }, // Mốc 4
+    { day: "27.12", time: "15:00", title: "Đón khách", description: "Đón tiếp quý khách tại Cổng chính Thuỷ Lợi 2", icon: "users" }, // Mốc 1
+    { day: "27.12", time: "16:00", title: "Khai tiệc", description: "Nâng ly chúc mừng và dùng bữa", icon: "wine" },                 // Mốc 2
+    { day: "28.12", time: "11:30", title: "Lễ Thành Hôn", description: "Lễ chính thức · Tức ngày 20 tháng 11 năm Bính Ngọ", icon: "house" },       // Mốc 3
   ],
 
   // ---------------------------------------------------------------------------
@@ -177,11 +176,11 @@ window.WEDDING_CONFIG = {
   // ---------------------------------------------------------------------------
   gifts: {
     groom: {
-      bankId: "970436",                   // Mã BIN ngân hàng (xem danh sách ở trên)
-      bankName: "Vietcombank",            // Tên ngân hàng hiển thị cho khách
-      accountNo: "0123456789",            // ⚠ SỐ TÀI KHOẢN MẪU — BẮT BUỘC THAY bằng STK thật của chú rể
-      accountName: "NGUYEN MINH KHOI",    // Tên chủ tài khoản (IN HOA, không dấu)
-      addInfo: "Mung cuoi Minh Khoi",     // Nội dung chuyển khoản gợi ý (không dấu, để "" nếu không cần)
+      bankId: "970407",                  // Mã BIN ngân hàng (Techcombank)
+      bankName: "Techcombank",           // Tên ngân hàng hiển thị cho khách
+      accountNo: "83666666666686",       // Số tài khoản chú rể (đã đối chiếu với ảnh QR khách gửi)
+      accountName: "DAM DINH KET",       // Tên chủ tài khoản (IN HOA, không dấu)
+      addInfo: "Mung cuoi Dinh Ket",     // Nội dung chuyển khoản gợi ý (không dấu, để "" nếu không cần)
     },
   },
 

@@ -19,12 +19,12 @@ window.WEDDING_CONFIG = {
   // 1. MÀU SẮC GIAO DIỆN (mã HEX dạng #RRGGBB)
   // ---------------------------------------------------------------------------
   theme: {
-    background: "#FFF9F6", // Nền chính của thiệp (trắng hồng nhạt, sáng)
+    background: "#FBF6EF", // Nền chính của thiệp (kem sáng)
     surface: "#FFFFFF",    // Nền các thẻ nội dung (lịch, địa điểm, form…)
-    text: "#3B2A30",       // Màu chữ chính (nâu mận đậm)
-    muted: "#85696F",      // Màu chữ phụ, chú thích
-    accent: "#B8485F",     // Màu nhấn: nút, icon, tiêu đề chữ ký (hồng đào)
-    accentSoft: "#FCE9ED", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính
+    text: "#3B2D24",       // Màu chữ chính (nâu cà phê đậm)
+    muted: "#76604F",      // Màu chữ phụ, chú thích (nâu be đậm)
+    accent: "#85603F",     // Màu nhấn: nút, icon, tiêu đề chữ ký (nâu caramel)
+    accentSoft: "#F3E8DB", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính (be nhạt)
   },
 
   // ---------------------------------------------------------------------------
@@ -58,14 +58,14 @@ window.WEDDING_CONFIG = {
   // 5. CÔ DÂU & CHÚ RỂ — thiệp Nhà Gái: tên Cô dâu tự động đứng trước
   // ---------------------------------------------------------------------------
   bride: {
-    fullName: "Trần Ngọc Hân", // Họ tên đầy đủ của cô dâu
-    shortName: "Ngọc Hân",     // Tên gọi ngắn — hiển thị dạng chữ ký lớn
-    role: "Thứ nữ",            // Thứ bậc trong gia đình: Trưởng nữ / Thứ nữ / Út nữ… (để "" nếu không ghi)
+    fullName: "Sái Minh Nguyệt", // Họ tên đầy đủ của cô dâu
+    shortName: "Minh Nguyệt",    // Tên gọi ngắn — hiển thị dạng chữ ký lớn
+    role: "",                    // Thứ bậc trong gia đình: Trưởng nữ / Thứ nữ / Út nữ… (đang để trống vì chưa có thông tin)
   },
   groom: {
-    fullName: "Nguyễn Minh Khôi", // Họ tên đầy đủ của chú rể
-    shortName: "Minh Khôi",       // Tên gọi ngắn — hiển thị dạng chữ ký lớn
-    role: "Trưởng nam",           // Thứ bậc trong gia đình: Trưởng nam / Thứ nam / Út nam… (để "" nếu không ghi)
+    fullName: "Đàm Đình Kết", // Họ tên đầy đủ của chú rể
+    shortName: "Đình Kết",    // Tên gọi ngắn — hiển thị dạng chữ ký lớn
+    role: "Út nam",           // Thứ bậc trong gia đình: Trưởng nam / Thứ nam / Út nam… (để "" nếu không ghi)
   },
 
   // ---------------------------------------------------------------------------
@@ -73,14 +73,14 @@ window.WEDDING_CONFIG = {
   // ---------------------------------------------------------------------------
   parents: {
     bride: {
-      father: "Ông Trần Đức Thịnh",  // Bố cô dâu (để "" nếu không ghi)
-      mother: "Bà Phạm Thị Mai",     // Mẹ cô dâu (để "" nếu không ghi)
-      address: "Tây Hồ, Hà Nội",     // Địa chỉ Nhà Gái
+      father: "Ông Sái Văn Mạnh",     // Bố cô dâu (để "" nếu không ghi)
+      mother: "Bà Nguyễn Thị Huyền",  // Mẹ cô dâu (để "" nếu không ghi)
+      address: "Số nhà 14, Ngõ Đồi 2 - Xóm Phong Mỹ - Thôn Bình An - Xã Trung Giã - Hà Nội", // Địa chỉ Nhà Gái
     },
     groom: {
-      father: "Ông Nguyễn Văn Hùng", // Bố chú rể
-      mother: "Bà Lê Thị Thu",       // Mẹ chú rể
-      address: "Cầu Giấy, Hà Nội",   // Địa chỉ Nhà Trai
+      father: "Ông Đàm Đình Tuyến",                      // Bố chú rể (để "" nếu không ghi)
+      mother: "Bà Nguyễn Thị Hồng",                      // Mẹ chú rể (để "" nếu không ghi)
+      address: "Thuỷ Lợi 2 - Sơn Đông - Sóc Sơn - Hà Nội", // Địa chỉ Nhà Trai
     },
   },
 
@@ -100,15 +100,14 @@ window.WEDDING_CONFIG = {
     bride: {
       title: "Tiệc cưới Nhà Gái",                     // Nhãn trên thẻ địa điểm
       ceremony: "Lễ Vu Quy",                          // Dòng chữ ký dưới nhãn (để "" nếu không cần)
-      date: "2026-12-26",                             // Ngày dương lịch (YYYY-MM-DD) — Thứ Bảy 26/12/2026
-      lunarDate: "Tức ngày 18 tháng 11 năm Bính Ngọ", // Ngày âm lịch (tự ghi; đã đối chiếu cho ngày mẫu)
-      guestTime: "17:30",                             // Giờ đón khách — đếm ngược tính tới giờ này
-      partyTime: "18:00",                             // Giờ khai tiệc
-      venue: "Nhà hàng Tiệc cưới An Viên",            // Tên nhà hàng / địa điểm
-      hall: "Sảnh Hoàng Gia – Tầng 1",                // Sảnh / phòng tiệc (để "" nếu không có)
-      address: "Số 25 Lạc Long Quân, Tây Hồ, Hà Nội", // Địa chỉ chi tiết
-      // Link Google Maps: mở Google Maps → Chia sẻ → Sao chép đường liên kết (dạng https://maps.app.goo.gl/…)
-      mapUrl: "https://www.google.com/maps/search/?api=1&query=Nhà+hàng+Tiệc+cưới+An+Viên,+Số+25+Lạc+Long+Quân,+Tây+Hồ,+Hà+Nội",
+      date: "2026-12-27",                             // Ngày dương lịch (YYYY-MM-DD) — Chủ Nhật 27/12/2026
+      lunarDate: "Tức ngày 19 tháng 11 năm Bính Ngọ", // Ngày âm lịch (khách cung cấp)
+      guestTime: "16:00",                             // Giờ đón khách (khách chỉ ghi 1 mốc "16:00" cho tiệc Nhà Gái)
+      partyTime: "16:00",                             // Giờ khai tiệc
+      venue: "Tư gia Nhà Gái",                        // Tên địa điểm (khách chỉ ghi địa chỉ nhà)
+      hall: "",                                       // Sảnh / phòng tiệc (để "" nếu không có)
+      address: "Số nhà 14, Ngõ Đồi 2 - Xóm Phong Mỹ - Thôn Bình An - Xã Trung Giã - TP. Hà Nội", // Địa chỉ chi tiết
+      mapUrl: "https://maps.app.goo.gl/sYxyQRHE26FCpS1c8?g_st=ic", // Link Google Maps
     },
   },
 
@@ -117,10 +116,8 @@ window.WEDDING_CONFIG = {
   //    Gợi ý: house, users, wine, utensils, camera, heart, heart-handshake, gem, music, party-popper, cake
   // ---------------------------------------------------------------------------
   timeline: [
-    { time: "17:30", title: "Đón khách", description: "Đón tiếp quý khách tại sảnh tiệc", icon: "users" },             // Mốc 1
-    { time: "18:00", title: "Lễ Vu Quy", description: "Nghi lễ ra mắt hai họ trên sân khấu", icon: "heart-handshake" }, // Mốc 2
-    { time: "18:30", title: "Khai tiệc", description: "Nâng ly chúc mừng và dùng bữa", icon: "wine" },                  // Mốc 3
-    { time: "19:30", title: "Giao lưu & chụp ảnh", description: "Cùng lưu giữ những khoảnh khắc đáng nhớ", icon: "camera" }, // Mốc 4
+    { day: "27.12", time: "16:00", title: "Đón khách & khai tiệc", description: "Đón tiếp quý khách tại tư gia Nhà Gái", icon: "wine" },        // Mốc 1
+    { day: "28.12", time: "11:30", title: "Lễ Vu Quy", description: "Lễ chính thức · Tức ngày 20 tháng 11 năm Bính Ngọ", icon: "heart-handshake" },              // Mốc 2
   ],
 
   // ---------------------------------------------------------------------------
@@ -158,7 +155,7 @@ window.WEDDING_CONFIG = {
   //     Thiệp Nhà Gái: form KHÔNG hỏi khách thuộc bên nào — tự gắn ngầm side: "Nhà Gái" khi gửi.
   // ---------------------------------------------------------------------------
   rsvp: {
-    deadline: "Vui lòng phản hồi trước ngày 19/12/2026", // Dòng nhắc hạn phản hồi (để "" nếu không cần)
+    deadline: "Vui lòng phản hồi trước ngày 20/12/2026", // Dòng nhắc hạn phản hồi (để "" nếu không cần)
     maxGuests: 5,                                        // Số người tối đa khách được chọn đi cùng (1–20)
   },
 
@@ -177,11 +174,11 @@ window.WEDDING_CONFIG = {
   // ---------------------------------------------------------------------------
   gifts: {
     bride: {
-      bankId: "970407",                 // Mã BIN ngân hàng (xem danh sách ở trên)
-      bankName: "Techcombank",          // Tên ngân hàng hiển thị cho khách
-      accountNo: "9876543210",          // ⚠ SỐ TÀI KHOẢN MẪU — BẮT BUỘC THAY bằng STK thật của cô dâu
-      accountName: "TRAN NGOC HAN",     // Tên chủ tài khoản (IN HOA, không dấu)
-      addInfo: "Mung cuoi Ngoc Han",    // Nội dung chuyển khoản gợi ý (không dấu, để "" nếu không cần)
+      bankId: "970432",                  // Mã BIN ngân hàng (VPBank)
+      bankName: "VPBank",                // Tên ngân hàng hiển thị cho khách
+      accountNo: "6367892005",           // Số tài khoản cô dâu (đã đối chiếu với ảnh QR khách gửi)
+      accountName: "SAI MINH NGUYET",    // Tên chủ tài khoản (IN HOA, không dấu)
+      addInfo: "Mung cuoi Minh Nguyet",  // Nội dung chuyển khoản gợi ý (không dấu, để "" nếu không cần)
     },
   },
 
