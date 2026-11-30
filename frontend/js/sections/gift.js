@@ -1,0 +1,48 @@
+/* Khối 8: MỪNG CƯỚI — khối trên trang + nội dung modal VietQR */
+(function (W) {
+  'use strict';
+  var cfg = W.cfg, $ = W.$, esc = W.esc, GIFT_TAB = W.GIFT_TAB, tabsBar = W.tabsBar, tabPanels = W.tabPanels, sectionHead = W.sectionHead;
+
+  function renderGiftSection() {
+    return '<section id="gift" class="px-6 py-20 text-center">' + sectionHead('Wedding Gift', 'Hộp mừng cưới') +
+      '<div class="reveal mx-auto max-w-[360px] rounded-[28px] border border-gold/15 bg-card px-6 py-8 shadow-soft">' +
+      '<div class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-soft text-gold ring-8 ring-soft/50"><i data-lucide="gift" class="h-9 w-9"></i></div>' +
+      '<p class="text-balance mt-5 text-[14px] leading-7 text-muted">Sự hiện diện của bạn là món quà ý nghĩa nhất. Nếu không tiện đến chung vui, bạn có thể gửi lời chúc phúc qua mã QR.</p>' +
+      '<button type="button" data-open-gift class="mt-6 inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 text-[13px] font-medium text-white shadow-[0_12px_24px_-12px_rgba(0,0,0,0.5)] transition hover:brightness-110"><i data-lucide="qr-code" class="h-4 w-4"></i>Mở hộp mừng cưới</button>' +
+      '</div></section>';
+  }
+
+
+  function vietQrUrl(g) {
+    var url = 'https://img.vietqr.io/image/' + encodeURIComponent(String(g.bankId).trim()) + '-' + encodeURIComponent(String(g.accountNo).replace(/\s+/g, '')) + '-compact2.png';
+    var qs = [];
+    if (g.accountName) qs.push('accountName=' + encodeURIComponent(g.accountName));
+    if (g.addInfo) qs.push('addInfo=' + encodeURIComponent(g.addInfo));
+    return qs.length ? url + '?' + qs.join('&') : url;
+  }
+  function giftCard(g, ctx) {
+    var acc = String(g.accountNo).replace(/\s+/g, '');
+    var person = cfg[g.key] || {};
+    return '<div class="text-center" data-gift="' + g.key + '">' +
+      (ctx.isBoth ? '' : '<p class="mb-4 text-[12px] font-semibold uppercase tracking-[0.3em] text-gold">' + GIFT_TAB[g.key] + ' · ' + esc(person.shortName) + '</p>') +
+      '<div class="qr-box is-loading relative mx-auto aspect-[27/32] w-full max-w-[250px] overflow-hidden rounded-2xl border border-gold/20 bg-white p-2 shadow-soft">' +
+      '<img data-qr-src="' + esc(vietQrUrl(g)) + '" alt="Mã VietQR ' + esc(GIFT_TAB[g.key]) + '" class="h-full w-full object-contain opacity-0 transition-opacity duration-500" />' +
+      '<p data-qr-error hidden class="absolute inset-0 grid place-items-center p-4 text-[13px] leading-6 text-muted">Không tải được mã QR. Bạn vui lòng chuyển khoản theo số tài khoản bên dưới.</p></div>' +
+      '<dl class="mx-auto mt-5 max-w-[300px] space-y-2.5 text-left text-[13.5px]">' +
+      '<div class="flex justify-between gap-4"><dt class="text-muted">Ngân hàng</dt><dd class="text-right font-medium text-ink">' + esc(g.bankName || g.bankId) + '</dd></div>' +
+      '<div class="flex justify-between gap-4"><dt class="text-muted">Số tài khoản</dt><dd class="text-right font-semibold tracking-wider text-ink" data-acc>' + esc(acc.replace(/(\d{4})(?=\d)/g, '$1 ')) + '</dd></div>' +
+      (g.accountName ? '<div class="flex justify-between gap-4"><dt class="text-muted">Chủ tài khoản</dt><dd class="text-right font-medium uppercase text-ink">' + esc(g.accountName) + '</dd></div>' : '') +
+      '</dl>' +
+      '<button type="button" data-copy="' + esc(acc) + '" class="mt-6 inline-flex w-full max-w-[300px] items-center justify-center gap-2 rounded-full border border-gold bg-gold px-6 py-3 text-[13px] font-medium text-white transition hover:brightness-110"><i data-lucide="copy" class="h-4 w-4"></i>Sao chép STK</button>' +
+      '</div>';
+  }
+  function fillGiftModal(ctx) {
+    var cards = ctx.gifts.map(function (g) { return giftCard(g, ctx); });
+    $('#gift-body').innerHTML = ctx.isBoth
+      ? tabsBar('gift', ctx.gifts.map(function (g) { return GIFT_TAB[g.key]; })) + '<div class="mt-6">' + tabPanels('gift', cards) + '</div>'
+      : cards[0];
+  }
+
+  W.renderGiftSection = renderGiftSection;
+  W.fillGiftModal = fillGiftModal;
+})(window.Wedding = window.Wedding || {});

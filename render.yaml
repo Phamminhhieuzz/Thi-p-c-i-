@@ -1,0 +1,21 @@
+# Blueprint cho Render (https://render.com/docs/blueprint-spec) — bản DEMO miễn phí.
+# Render chạy backend, backend phục vụ luôn thư mục frontend ⇒ chỉ cần 1 web service.
+services:
+  - type: web
+    name: thiep-cuoi-demo
+    runtime: node
+    plan: free
+    # Cài thư viện backend, rồi bật lưu RSVP thật cho bản deploy (apiEndpoint "/api") mà không đổi config.js trong repo
+    # (giữ "" trong repo để mở bằng double-click / Live Server vẫn chạy chế độ demo).
+    buildCommand: npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/config.js && grep -q 'apiEndpoint: "/api",' frontend/config.js
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY        # Render đứng sau 1 proxy → giới hạn tốc độ theo đúng IP khách
+        value: "1"
+      - key: ADMIN_KEY          # Render tự sinh; xem trong Dashboard → Environment để gọi /api/admin/*
+        generateValue: true

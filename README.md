@@ -1,0 +1,38 @@
+# Thiệp cưới online
+
+Thiệp cưới mobile-first (Nhà Trai · Nhà Gái · Chung hai họ), gồm hai phần tách riêng:
+
+```
+thiep-cuoi/
+├── frontend/   ← giao diện thiệp (HTML/CSS/JS thuần, không cần build)
+├── backend/    ← API nhận RSVP + lời chúc (Node.js, Express, SQLite)
+├── CLAUDE.md   ← ghi nhớ dự án cho Claude
+└── package.json (lệnh tắt ở thư mục gốc)
+```
+
+## Chạy nhanh
+
+**Chỉ xem giao diện** (không cần cài gì): mở `frontend/index.html` bằng Chrome, hoặc chuột phải → *Open with Live Server* trong VS Code. RSVP và lời chúc lúc này chỉ lưu trong trình duyệt của người gửi (chế độ demo).
+
+**Chạy đủ cả backend** (cần Node.js ≥ 22.13):
+
+```bash
+npm run install:all        # lần đầu: cài thư viện cho backend
+npm start                  # mở http://localhost:3000
+```
+
+Muốn RSVP thật sự được lưu vào cơ sở dữ liệu, mở `frontend/config.js`, đổi `apiEndpoint: ""` thành `apiEndpoint: "/api"`.
+
+Xem danh sách khách đã xác nhận: đặt `ADMIN_KEY` trong `backend/.env` (chép từ `backend/.env.example`), rồi mở `http://localhost:3000/api/admin/rsvps?format=csv` kèm header `X-Admin-Key`. Chi tiết ở `backend/README.md`.
+
+## Làm thiệp cho khách mới
+
+1. Chép file mẫu trong `frontend/configs/` (`nha-trai`, `nha-gai`, `ca-hai`) đè lên `frontend/config.js`.
+2. Sửa `frontend/config.js`: tên, phụ huynh, ngày, địa điểm, ảnh, nhạc, số tài khoản.
+3. Mở xem trên trình duyệt; config sai thì trang hiện khung đỏ ghi rõ lỗi.
+
+## Kiểm thử
+
+```bash
+npm test                   # 11 test API của backend
+```

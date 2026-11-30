@@ -1,0 +1,149 @@
+# Thiệp cưới online — File ghi nhớ dự án
+
+> Đọc file này trước khi làm tiếp để khỏi phải giải thích lại từ đầu.
+> • Claude Code tự đọc `CLAUDE.md` khi mở thư mục này.
+> • Với Claude app: kết nối thư mục `thiep-cuoi` rồi nói "đọc CLAUDE.md và làm tiếp".
+> • Không cần deploy file này lên hosting.
+
+**Cập nhật lần cuối:** 30/11/2026
+
+---
+
+## 1. Mục tiêu
+
+Bộ template thiệp cưới online (mobile-first, thanh lịch, tối giản — tham khảo phong cách Cocohappii) để thay thông tin cho từng khách rồi deploy. Có 3 loại thiệp:
+
+| Loại thiệp | `invitationType` | Tên lễ |
+|---|---|---|
+| Thiệp Nhà Trai | `groom` | Lễ Thành Hôn |
+| Thiệp Nhà Gái | `bride` | Lễ Vu Quy |
+| Thiệp chung hai họ | `both` | Lễ Thành Hôn & Lễ Vu Quy |
+
+Dự án tách hai phần: **frontend** (giao diện, chạy được không cần server) và **backend** (Node.js + Express + SQLite, nhận RSVP và lời chúc).
+
+## 2. Trạng thái hiện tại
+
+- [x] Frontend: 9 khối nội dung, đủ tính năng; đã tách `index.html` + `css/` + `js/` theo từng khối (xem mục 5).
+- [x] 3 file config mẫu trong `frontend/configs/`; `frontend/config.js` đang dùng = bản thiệp chung.
+- [x] Backend: API `health`, `wishes`, `rsvps`, `admin/rsvps` (JSON/CSV), `admin/summary`; kiểm tra dữ liệu, giới hạn tốc độ, CORS tuỳ chọn.
+- [x] Kiểm thử (30/11/2026): frontend 164/164 bước (Chrome headless, 3 loại thiệp), backend 11/11 test API, end-to-end trình duyệt ↔ backend 15/15. Chỉ chạy trong môi trường của Claude; **chưa** thử trên máy này.
+- [x] Chuyển sang `D:\thiep-cuoi` với cấu trúc `backend/` + `frontend/`; đã xoá 3 thư mục cũ và bản gộp cũ.
+- [ ] Chưa xác nhận `npm start` chạy được trên máy Windows (Node 24.19) sau khi đổi sang `node:sqlite`.
+- [ ] `apiEndpoint` trong config mẫu vẫn để `""` (chế độ demo) — muốn lưu thật phải đổi thành `"/api"`.
+- [ ] Chưa deploy. Đã có `render.yaml` (Render, gói free) cho bản demo — cần repo Git (GitHub) để Render kéo code; chưa kết nối GitHub/Render.
+
+## 3. Cấu trúc thư mục
+
+```
+D:\thiep-cuoi\
+├── CLAUDE.md                        ← file ghi nhớ này
+├── README.md                        ← hướng dẫn chạy nhanh
+├── package.json                     ← lệnh tắt: npm start / dev / test / install:all
+├── frontend\                        ← TOÀN BỘ giao diện (deploy thư mục này lên hosting tĩnh)
+│   ├── index.html                   ← chỉ còn khung HTML + thẻ link/script
+│   ├── config.js                    ← config ĐANG DÙNG (hiện = thiệp chung)
+│   ├── configs\                     ← 3 config mẫu: nha-trai / nha-gai / ca-hai
+│   ├── css\styles.css               ← CSS riêng (animation, modal, form…)
+│   └── js\
+│       ├── config\                  ← tailwind.config.js (màu/font) · theme.js (áp màu trước khi vẽ)
+│       ├── core\                    ← utils · constants · validate · clipboard · storage · api
+│       ├── sections\                ← mỗi khối 1 file: hero · invitation · calendar · venue · schedule · album · rsvp · gift · footer · cover · index (renderAll) · shared
+│       ├── features\                ← hành vi: toast · music · cover · fit-text · reveal · countdown · tabs · lightbox · gift-modal · rsvp-form
+│       └── main.js                  ← khởi chạy
+└── backend\                         ← API + phục vụ luôn thư mục frontend
+    ├── package.json · .env.example · README.md
+    ├── src\ (server · app · config · db · routes\ · validators\ · repositories\ · middleware\ · utils\)
+    ├── test\api.test.js
+    └── data\                        ← file SQLite wedding.db sinh ra ở đây (không đưa lên git)
+```
+
+- `index.html` chỉ đọc `./config.js`. Sửa file trong `configs/` **không có tác dụng** cho đến khi chép ra thành `config.js`.
+- Đường dẫn script trong `index.html` có thứ tự bắt buộc: `core` → `sections` → `features` → `main`.
+
+## 4. Quy trình
+
+### Chạy trên máy
+- Chỉ xem giao diện: mở `frontend\index.html` bằng Chrome hoặc Live Server (RSVP lưu localStorage, chế độ demo).
+- Có backend: `npm run install:all` (lần đầu) rồi `npm start` → http://localhost:3000. Đổi `apiEndpoint` thành `"/api"` trong `frontend\config.js` để RSVP vào SQLite.
+- Xem khách đã xác nhận: đặt `ADMIN_KEY` trong `backend\.env`, gọi `/api/admin/rsvps?format=csv` với header `X-Admin-Key`.
+
+### Làm thiệp cho khách mới
+1. Copy cả thư mục dự án (hoặc chỉ `frontend\` nếu deploy tĩnh), đặt tên không dấu, không dấu cách (vd. `khoi-han-2026`).
+2. Chép file mẫu trong `frontend\configs\` đè lên `frontend\config.js`.
+3. Sửa `config.js`: tên, phụ huynh, `date` (YYYY-MM-DD) **và** `lunarDate` (tự ghi tay), giờ đón khách/khai tiệc, địa điểm, `mapUrl`, ảnh, nhạc, số tài khoản.
+4. Mở xem. Config sai → trang hiện khung đỏ ghi rõ lỗi.
+
+### Sửa code
+- Frontend: không đưa thông tin khách vào `js/` hay `index.html`; mọi dữ liệu nằm ở `config.js`. Phải chạy được khi mở qua `file://` → không dùng `<script type="module">`, không `fetch` file local. Mỗi file JS là một IIFE gắn vào namespace `window.Wedding` (`W.xxx = xxx`); file dùng hàm của file khác thì khai báo ở dòng `var … = W.…` đầu file.
+- Backend: SQL chỉ nằm trong `repositories/`; kiểm tra dữ liệu chỉ ở `validators/`; thêm bảng/cột = thêm một phần tử vào `MIGRATIONS` trong `db.js`.
+
+## 5. Kiến trúc frontend
+
+- **Stack:** Tailwind CSS Play CDN `3.4.17` (ghim) · Lucide `1.84.0` (unpkg, ghim) · Google Fonts: Playfair Display, Dancing Script (500–700), Be Vietnam Pro · Vanilla JS (ES2017, không dùng `?.` / `??`).
+- **Màu theme:** `config.theme` → biến CSS `--c-bg`, `--c-surface`, `--c-text`, `--c-muted`, `--c-accent`, `--c-accent-soft` (dạng "R G B") → class Tailwind `cream`, `card`, `ink`, `muted`, `gold`, `soft` (dùng được `/opacity`).
+- **Luồng chạy (`main.js`):** `validateConfig` → `renderAll` (9 khối dạng chuỗi HTML) → `lucide.createIcons` → `initFitText` → nhạc, cover, reveal, đếm ngược, tabs, lightbox, modal VietQR, RSVP.
+- **Thứ tự 9 khối (id):** `hero` → `invitation` → `calendar` → `venue` → `schedule` → `album` → `rsvp` → `gift` → `thanks` (footer).
+- **Luật theo loại thiệp:** hằng `TYPES` trong `core/constants.js` (nameOrder, parentOrder, events, gifts, side).
+- **Debug:** `window.__WEDDING__` trong DevTools.
+
+### Luật riêng từng loại (đã kiểm thử)
+
+| | `groom` | `bride` | `both` |
+|---|---|---|---|
+| Thứ tự tên | Chú rể trước | Cô dâu trước | 2 cột cân bằng, tự co chữ (`data-fit`) |
+| Phụ huynh trái/trên | Nhà Trai | Nhà Gái | Nhà Trai trái · Nhà Gái phải |
+| Tiệc | 1 (`events.groom`) | 1 (`events.bride`) | 2 tab "Tiệc Nhà Trai" / "Tiệc Nhà Gái" |
+| Lịch tháng | 1 trái tim | 1 trái tim | 2 trái tim + chú thích |
+| Đếm ngược | tới giờ đón khách | tới giờ đón khách | tới tiệc gần nhất sắp diễn ra |
+| Mừng cưới | 1 QR chú rể | 1 QR cô dâu | 2 tab "Mừng Chú Rể" / "Mừng Cô Dâu" |
+| RSVP `side` | tự gắn "Nhà Trai" | tự gắn "Nhà Gái" | bắt buộc chọn "Khách Nhà Trai" / "Khách Nhà Gái" / "Bạn chung" |
+
+### RSVP, sổ lưu bút và `apiEndpoint`
+- **Khoá thiệp `site`** = `<type>:<tên-chú-rể>-<tên-cô-dâu>` không dấu (vd. `both:minh-khoi-ngoc-han`), tạo bởi `api.siteKey`; dùng cho localStorage (`wedding-card:<site>:wishes|rsvps`) và cột `site` ở backend → một backend phục vụ nhiều thiệp.
+- `apiEndpoint` trống → chế độ demo: chỉ lưu localStorage, mỗi khách chỉ thấy lời chúc của mình.
+- `apiEndpoint` = `"/api"` (cùng origin với backend) hoặc link đầy đủ `https://…/api`:
+  - `POST {apiEndpoint}/rsvps` — JSON `{site, invitationType, couple, name, side, attending, guests, message}` → `201 {ok, id, createdAt}`.
+  - `GET {apiEndpoint}/wishes?site=…` → `{wishes:[{name, side, message, createdAt}]}`.
+  - Frontend lưu localStorage bằng `createdAt` của **server** để tải lại không bị trùng lời chúc.
+- Mở bằng `file://` mà `apiEndpoint` là đường dẫn tương đối (`"/api"`) → tự về chế độ demo, chỉ ghi `console.info`.
+- **Thay đổi so với bản cũ:** trước đây contract là `POST apiEndpoint` + `GET ?action=wishes` kiểu Google Apps Script (`Content-Type: text/plain`). Nay đổi sang REST `/rsvps` + `/wishes`; backend vẫn đọc được body `text/plain`. Muốn dùng lại Google Apps Script phải viết script theo contract mới.
+
+### VietQR
+`https://img.vietqr.io/image/{bankId}-{accountNo}-compact2.png?accountName=…&addInfo=…` — `bankId` dùng mã BIN.
+
+## 6. Kiến trúc backend
+
+- **Stack:** Node ≥ 22.13 · Express 5 · SQLite có sẵn `node:sqlite` (không dùng gói native — `better-sqlite3` đã bị bỏ vì lỗi biên dịch trên Windows/Node 24) · cors · express-rate-limit · dotenv. Test bằng `node --test`.
+- **Bảng `rsvps`:** `id, site, invitation_type, couple, name, side, attending, guests, message, created_at`. Lời chúc = các dòng có `message` khác rỗng (không có bảng riêng).
+- **Kiểm tra dữ liệu:** tên 1–60 ký tự, lời chúc ≤ 500, `guests` 1–20 khi đi (tự về 0 khi không đi), `site` đúng mẫu và khớp `invitationType`; bỏ ký tự điều khiển; giờ gửi do server quyết định.
+- **Bảo mật:** giới hạn 20 lần gửi / IP / 15 phút; body ≤ 10 KB; `/api/admin/*` tắt cho tới khi đặt `ADMIN_KEY`; CSV chặn CSV-injection; chỉ nghe `127.0.0.1` mặc định; không đặt CSP vì Tailwind Play CDN cần script nội tuyến.
+- Chi tiết API xem `backend\README.md`.
+
+## 7. Dữ liệu mẫu đã xác minh
+
+- **Ngày:** Tiệc Nhà Gái Thứ Bảy 26/12/2026 (18/11 năm Bính Ngọ); Tiệc Nhà Trai Chủ Nhật 27/12/2026 (19/11 năm Bính Ngọ). Tính bằng thuật toán âm lịch Hồ Ngọc Đức (múi giờ +7), đã đối chiếu các mốc Tết.
+- **Mã BIN** (danh sách NHNN đến 31/12/2023): Vietcombank 970436 · VietinBank 970415 · BIDV 970418 · Agribank 970405 · Techcombank 970407 · MB 970422 · ACB 970416 · VPBank 970432 · TPBank 970423 · Sacombank 970403 · VIB 970441 · HDBank 970437 · SHB 970443.
+- **Ảnh:** Unsplash (giấy phép Unsplash), đã kiểm tra tải được.
+- **Nhạc:** "Canon in D Major" – Kevin MacLeod (incompetech.com), CC BY 3.0, lưu trên Wikimedia Commons → giữ lại thì phải ghi nguồn.
+- **Số tài khoản mẫu là SỐ GIẢ:** 0123456789 (Vietcombank), 9876543210 (Techcombank) → bắt buộc thay.
+
+## 8. Bài học / lỗi đã gặp
+
+- Thuộc tính `hidden` bị class hiển thị của Tailwind (`grid`, `flex`…) ghi đè → đã thêm `[hidden] { display: none !important; }`.
+- Phần tử có transform tuỳ biến (`.reveal`, `.hero-item`, `.sheet`, `.toast`, `.door`) không được gắn thêm class `translate-*` / `scale-*` của Tailwind (xung đột transform).
+- Extension Claude in Chrome và trình duyệt tích hợp của Claude không mở được `file://` → kiểm thử bằng Chrome headless trong môi trường của Claude (CDN thay bằng bản local cùng phiên bản, font thật từ @fontsource). Bộ test trình duyệt không nằm trong dự án; muốn chạy lại thì nhờ Claude dựng lại. Test backend (`npm test`) thì có sẵn.
+- Test Node: `fetch().text()` tự bỏ BOM nên muốn kiểm tra BOM của CSV phải đọc `arrayBuffer`; server test phải đóng hết kết nối (`closeAllConnections`) kể cả khi test lỗi, nếu không `node --test` treo.
+- Tên thư mục có dấu / dấu cách sẽ thành `thi%E1%BB%87p%20…` trong URL khi deploy → luôn đặt tên không dấu.
+
+## 9. Việc tiếp theo (gợi ý)
+
+1. Trên máy: `npm run install:all`, `npm start`, thử gửi RSVP thật; nếu lỗi thì kiểm tra `node -v` (cần ≥ 22.13). Node in cảnh báo "SQLite is an experimental feature" khi chạy — bình thường.
+2. Đặt `apiEndpoint: "/api"` cho thiệp thật, đặt `ADMIN_KEY`, thay số tài khoản thật và nhạc của khách.
+3. Deploy: `render.yaml` ở thư mục gốc dùng cho Render (1 web service, `buildCommand` tự đổi `apiEndpoint` thành `"/api"`, `ADMIN_KEY` tự sinh). Gói free **không có ổ đĩa bền** → SQLite mất khi redeploy/khởi động lại và máy ngủ sau ~15 phút không có truy cập; chỉ hợp để demo. Bản thật: VPS hoặc Render gói trả phí + Disk gắn vào `backend/data`. Các nơi khác (Railway…) và đặt `HOST=0.0.0.0`, `TRUST_PROXY=1`, ổ đĩa bền cho `backend\data`.
+4. Tuỳ chọn: tự tính `lunarDate` từ `date`; thẻ OG tĩnh để hiện ảnh/tiêu đề khi share qua Zalo/Facebook; trang quản trị nhỏ xem RSVP; build CSS tĩnh thay Tailwind Play CDN (bỏ cảnh báo "should not be used in production" và cho phép đặt CSP).
+
+## 10. Nhật ký
+
+- **29/11/2026:** Tạo engine + 3 config mẫu, kiểm thử 164/164 bước; sửa 3 lỗi giao diện và căn lại tên phụ huynh; gộp về một thư mục mẫu; tạo file ghi nhớ này.
+- **30/11/2026:** Chuyển sang ổ D, tách `backend/` + `frontend/`. Frontend: tách `index.html` 1 file thành `css/` + `js/` (cắt nguyên mã gốc theo từng khối, không viết lại), đổi `mau-config` → `configs`, thêm `core/api.js`; vẫn 164/164. Backend mới Express + SQLite (11 test). End-to-end 15/15. Đổi contract `apiEndpoint` sang REST (xem mục 5). Xoá 3 thư mục cũ và bản gộp cũ theo yêu cầu.
+- **30/11/2026 (sau đó):** `npm install` trên Windows + Node 24.19 lỗi vì `better-sqlite3` 13 không có bản dựng sẵn và đòi Visual Studio → đổi sang `node:sqlite` (chỉ sửa `db.js`; repository và test không đổi), bỏ gói khỏi `package.json`, lock file tạo lại.

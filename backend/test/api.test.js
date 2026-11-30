@@ -1,0 +1,185 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { openDatabase } = require('../src/db');
+const { createApp } = require('../src/app');
+
+const SITE = 'both:minh-khoi-ngoc-han';
+const validBody = (over = {}) => ({
+  site: SITE, invitationType: 'both', couple: 'Minh Khôi & Ngọc Hân', name: 'Nguyễn Văn A',
+  side: 'Khách Nhà Trai', attending: true, guests: 2, message: 'Chúc mừng hạnh phúc!', ...over,
+});
+
+const openServers = [];
+test.after(() => openServers.forEach((close) => close())); // đảm bảo luôn đóng server kể cả khi test lỗi
+
+async function boot(overrides = {}) {
+  const config = {
+    env: 'test', trustProxy: false, corsOrigins: [], adminKey: 'khoa-test',
+    frontendDir: path.resolve(__dirname, '..', '..', 'frontend'),
+    rateLimit: { windowMs: 60000, postsPerWindow: 1000 }, ...overrides,
+  };
+  const db = openDatabase(':memory:');
+  const server = await new Promise((ok) => { const s = createApp({ db, config }).listen(0, '127.0.0.1', () => ok(s)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = (p, init = {}) => fetch(base + p, init);
+  const post = (body, headers = {}) => call('/api/rsvps', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const close = () => { try { server.closeAllConnections(); server.close(); db.close(); } catch (e) { /* đã đóng */ } };
+  openServers.push(close);
+  return { call, post, close };
+}
+
+test('health', async () => {
+  const t = await boot();
+  const res = await t.call('/api/health');
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).status, 'ok');
+  t.close();
+});
+
+test('POST /api/rsvps lưu RSVP, trả giờ của server; GET /api/wishes trả lời chúc (mới nhất trước)', async () => {
+  const t = await boot();
+  const r1 = await t.post(validBody({ name: 'An', message: 'Lời chúc 1' }));
+  assert.equal(r1.status, 201);
+  const saved = await r1.json();
+  assert.equal(saved.ok, true);
+  assert.ok(Number.isInteger(saved.id) && !Number.isNaN(Date.parse(saved.createdAt)));
+  await new Promise((r) => setTimeout(r, 5));
+  await t.post(validBody({ name: 'Bình', message: 'Lời chúc 2' }));
+  await t.post(validBody({ name: 'Cường', message: '', attending: false, guests: 0 })); // không có lời chúc → không vào sổ lưu bút
+  const wishes = (await (await t.call('/api/wishes?site=' + SITE)).json()).wishes;
+  assert.deepEqual(wishes.map((w) => w.name), ['Bình', 'An']);
+  assert.deepEqual(Object.keys(wishes[0]).sort(), ['createdAt', 'message', 'name', 'side']);
+  assert.deepEqual((await (await t.call('/api/wishes?site=groom:khac')).json()).wishes, []);
+  t.close();
+});
+
+test('tương thích client gửi Content-Type text/plain', async () => {
+  const t = await boot();
+  const res = await t.post(JSON.stringify(validBody()), { 'Content-Type': 'text/plain;charset=utf-8' });
+  assert.equal(res.status, 201);
+  t.close();
+});
+
+test('validate: sai dữ liệu → 400 kèm chi tiết từng trường, không lưu gì', async () => {
+  const t = await boot();
+  const cases = [
+    [{ name: '   ' }, 'name'],
+    [{ name: 'x'.repeat(61) }, 'name'],
+    [{ message: 'y'.repeat(501) }, 'message'],
+    [{ attending: 'yes' }, 'attending'],
+    [{ guests: 0 }, 'guests'],
+    [{ guests: 21 }, 'guests'],
+    [{ guests: 1.5 }, 'guests'],
+    [{ invitationType: 'khac' }, 'invitationType'],
+    [{ site: 'both:Co Dau!' }, 'site'],
+    [{ site: 'groom:minh-khoi-ngoc-han' }, 'site'], // lệch invitationType
+  ];
+  for (const [over, field] of cases) {
+    const res = await t.post(validBody(over));
+    assert.equal(res.status, 400, field);
+    const body = await res.json();
+    assert.equal(body.error, 'validation_error');
+    assert.ok(body.details[field], `thiếu lỗi cho ${field}: ${JSON.stringify(body.details)}`);
+  }
+  assert.equal((await t.post('{khong-phai-json')).status, 400);
+  assert.equal((await t.post(JSON.stringify([1, 2]))).status, 400);
+  assert.equal((await t.post(validBody({ message: 'z'.repeat(20000) }))).status, 413);
+  assert.deepEqual((await (await t.call('/api/wishes?site=' + SITE)).json()).wishes, []);
+  t.close();
+});
+
+test('không đi dự → guests tự về 0; ký tự điều khiển bị loại; khoảng trắng thừa được gọn', async () => {
+  const t = await boot({ adminKey: 'k' });
+  await t.post(validBody({ name: '  Lan \u0007  Anh ', attending: false, guests: 9, message: 'ok\r\nhai dòng' }));
+  const rows = (await (await t.call('/api/admin/rsvps', { headers: { 'X-Admin-Key': 'k' } })).json()).rsvps;
+  assert.equal(rows[0].name, 'Lan Anh');
+  assert.equal(rows[0].attending, false);
+  assert.equal(rows[0].guests, 0);
+  assert.equal(rows[0].message, 'ok\nhai dòng');
+  t.close();
+});
+
+test('XSS: lưu nguyên văn dưới dạng dữ liệu (frontend tự escape), không làm hỏng JSON', async () => {
+  const t = await boot();
+  await t.post(validBody({ message: '<img src=x onerror=alert(1)>' }));
+  const w = (await (await t.call('/api/wishes?site=' + SITE)).json()).wishes[0];
+  assert.equal(w.message, '<img src=x onerror=alert(1)>');
+  t.close();
+});
+
+test('wishes: thiếu / sai site → 400', async () => {
+  const t = await boot();
+  assert.equal((await t.call('/api/wishes')).status, 400);
+  assert.equal((await t.call('/api/wishes?site=abc')).status, 400);
+  t.close();
+});
+
+test('admin: tắt khi chưa có khoá (503), sai khoá (401), đúng khoá xem được JSON/CSV/thống kê', async () => {
+  const off = await boot({ adminKey: '' });
+  assert.equal((await off.call('/api/admin/rsvps')).status, 503);
+  off.close();
+
+  const t = await boot();
+  await t.post(validBody({ name: '=HYPERLINK("http://xau.example")', side: 'Khách Nhà Trai', guests: 3, message: 'a,b "c"' }));
+  await t.post(validBody({ name: 'Dũng', side: 'Khách Nhà Gái', guests: 2, message: '' }));
+  await t.post(validBody({ name: 'Em', side: 'Khách Nhà Gái', attending: false, guests: 0, message: '' }));
+  assert.equal((await t.call('/api/admin/rsvps')).status, 401);
+  assert.equal((await t.call('/api/admin/rsvps', { headers: { 'X-Admin-Key': 'sai' } })).status, 401);
+  const auth = { headers: { Authorization: 'Bearer khoa-test' } };
+
+  const list = await (await t.call('/api/admin/rsvps?site=' + SITE, auth)).json();
+  assert.equal(list.total, 3);
+
+  const csvRes = await t.call('/api/admin/rsvps?format=csv', { headers: { 'X-Admin-Key': 'khoa-test' } });
+  assert.match(csvRes.headers.get('content-type'), /text\/csv/);
+  const bytes = Buffer.from(await csvRes.arrayBuffer());
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xEF, 0xBB, 0xBF]); // BOM UTF-8 để Excel đọc đúng tiếng Việt
+  const csv = bytes.toString('utf8');
+  assert.ok(csv.includes(`"'=HYPERLINK(""http://xau.example"")"`), csv);   // chặn CSV injection
+  assert.ok(csv.includes('"a,b ""c"""'));
+
+  const sum = await (await t.call('/api/admin/summary', auth)).json();
+  assert.deepEqual(sum.totals, { responses: 3, attendingResponses: 2, guests: 5 });
+  assert.deepEqual(sum.groups.map((g) => [g.side, g.responses, g.guests]), [['Khách Nhà Gái', 2, 2], ['Khách Nhà Trai', 1, 3]]);
+  assert.equal((await t.call('/api/admin/summary?site=xxx', auth)).status, 400);
+  t.close();
+});
+
+test('rate limit: vượt ngưỡng → 429', async () => {
+  const t = await boot({ rateLimit: { windowMs: 60000, postsPerWindow: 2 } });
+  assert.equal((await t.post(validBody())).status, 201);
+  assert.equal((await t.post(validBody())).status, 201);
+  const res = await t.post(validBody());
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).error, 'rate_limited');
+  t.close();
+});
+
+test('CORS: chỉ origin được liệt kê mới có header cho phép', async () => {
+  const t = await boot({ corsOrigins: ['https://thiep.example.com'] });
+  const ok = await t.call('/api/health', { headers: { Origin: 'https://thiep.example.com' } });
+  assert.equal(ok.headers.get('access-control-allow-origin'), 'https://thiep.example.com');
+  const bad = await t.call('/api/health', { headers: { Origin: 'https://xau.example' } });
+  assert.equal(bad.headers.get('access-control-allow-origin'), null);
+  const noCors = await boot();
+  assert.equal((await noCors.call('/api/health', { headers: { Origin: 'https://x.example' } })).headers.get('access-control-allow-origin'), null);
+  t.close(); noCors.close();
+});
+
+test('API lạ → 404 JSON; serve frontend: / và file tĩnh; header bảo mật', async () => {
+  const t = await boot();
+  const nf = await t.call('/api/khong-co');
+  assert.equal(nf.status, 404);
+  assert.equal((await nf.json()).error, 'not_found');
+  const home = await t.call('/');
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /<html lang="vi">/);
+  assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(home.headers.get('x-powered-by'), null);
+  assert.equal((await t.call('/js/main.js')).status, 200);
+  assert.equal((await t.call('/.env')).status, 404);                              // file ẩn không được phục vụ
+  assert.notEqual((await t.call('/..%2f..%2fbackend%2fpackage.json')).status, 200); // không thoát khỏi thư mục frontend
+  t.close();
+});

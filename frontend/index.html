@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <title>Thiệp cưới online</title>
+
+  <!-- Google Fonts: Playfair Display (tiêu đề) · Dancing Script (chữ viết tay) · Be Vietnam Pro (nội dung) — đều đủ dấu tiếng Việt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" />
+
+  <!-- Toàn bộ dữ liệu thiệp nằm trong config.js (cùng thư mục). Chỉ cần sửa file đó. -->
+  <script src="./config.js"></script>
+
+  <!-- Tailwind CSS (Play CDN v3, ghim phiên bản) + cấu hình màu/font -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="./js/config/tailwind.config.js"></script>
+
+  <!-- Lucide Icons (ghim phiên bản) -->
+  <script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
+
+  <!-- Áp màu theme từ config.js trước khi vẽ trang (tránh nháy màu) -->
+  <script src="./js/config/theme.js"></script>
+
+  <!-- CSS riêng của thiệp -->
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+
+<body class="min-h-screen font-sans text-ink antialiased">
+  <noscript>
+    <p style="padding:24px;text-align:center;font-family:sans-serif">Vui lòng bật JavaScript để xem thiệp cưới.</p>
+  </noscript>
+
+  <!-- KHUNG THIỆP: full màn hình trên điện thoại, căn giữa tối đa 480px trên máy tính -->
+  <div id="app" class="paper relative mx-auto min-h-screen w-full max-w-[480px] overflow-x-hidden shadow-[0_0_60px_-12px_rgba(44,42,41,0.28)]">
+    <main id="main"></main>
+  </div>
+
+  <!-- MÀN HÌNH MỞ THIỆP (Cover Overlay) -->
+  <div id="cover" class="fixed inset-0 z-[70] flex justify-center" role="dialog" aria-modal="true" aria-labelledby="cover-names">
+    <div class="relative h-full w-full max-w-[480px] overflow-hidden">
+      <div class="door door-left absolute inset-y-0 left-0 w-1/2 overflow-hidden bg-ink">
+        <img data-cover-img alt="" class="absolute inset-y-0 left-0 h-full w-[200%] max-w-none object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/80"></div>
+      </div>
+      <div class="door door-right absolute inset-y-0 right-0 w-1/2 overflow-hidden bg-ink">
+        <img data-cover-img alt="" class="absolute inset-y-0 right-0 h-full w-[200%] max-w-none object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/80"></div>
+      </div>
+      <div class="cover-content relative z-10 flex h-full flex-col items-center justify-between px-8 pb-16 pt-16 text-center text-white">
+        <div class="relative">
+          <p id="cover-greeting" class="text-[11px] uppercase tracking-[0.45em] text-white/85"></p>
+          <div class="mx-auto mt-4 h-px w-14 bg-white/50"></div>
+          <p id="cover-ceremony" class="mt-4 font-serif text-[15px] uppercase tracking-[0.32em]"></p>
+        </div>
+        <div class="relative w-full">
+          <h1 id="cover-names" class="drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]"></h1>
+          <p id="cover-date" class="mt-4 font-serif text-[15px] tracking-[0.35em] text-white/90"></p>
+        </div>
+        <button id="open-btn" type="button" class="seal relative inline-flex items-center gap-3 rounded-full bg-gold py-2 pl-2 pr-6 text-[13px] font-medium uppercase tracking-[0.25em] text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50">
+          <span class="grid h-10 w-10 place-items-center rounded-full bg-white/15 ring-1 ring-white/40"><i data-lucide="mail-open" class="h-[18px] w-[18px]"></i></span>
+          <span id="open-btn-text">Mở thiệp</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NÚT NỔI: Mừng cưới + Nhạc nền -->
+  <div id="fab" class="fab fixed bottom-5 z-[60] flex flex-col items-center gap-3">
+    <button type="button" data-open-gift class="grid h-12 w-12 place-items-center rounded-full bg-gold text-white shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] ring-4 ring-white/70 transition hover:scale-105" aria-label="Mở hộp mừng cưới">
+      <i data-lucide="gift" class="h-5 w-5"></i>
+    </button>
+    <button type="button" id="music-btn" class="music-btn relative grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] ring-4 ring-white/70" aria-label="Bật/tắt nhạc nền" aria-pressed="false">
+      <span class="disc"><i data-lucide="music" class="relative z-10 h-3.5 w-3.5 text-white"></i></span>
+      <span class="mute-line"></span>
+    </button>
+  </div>
+
+  <!-- LIGHTBOX ẢNH -->
+  <div id="lightbox" class="overlay fixed inset-0 z-[80] bg-black/95" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to" aria-hidden="true">
+    <div class="absolute inset-0" data-lb-backdrop></div>
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center px-4 py-16">
+      <img id="lb-img" alt="" class="pointer-events-auto max-h-full max-w-full select-none rounded-xl object-contain shadow-2xl" />
+    </div>
+    <div class="pointer-events-none absolute inset-0 mx-auto max-w-[760px]">
+      <button id="lb-close" type="button" class="pointer-events-auto absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/25" aria-label="Đóng">
+        <i data-lucide="x" class="h-5 w-5"></i>
+      </button>
+      <button id="lb-prev" type="button" class="pointer-events-auto absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/25" aria-label="Ảnh trước">
+        <i data-lucide="chevron-left" class="h-6 w-6"></i>
+      </button>
+      <button id="lb-next" type="button" class="pointer-events-auto absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/25" aria-label="Ảnh tiếp theo">
+        <i data-lucide="chevron-right" class="h-6 w-6"></i>
+      </button>
+      <p id="lb-counter" class="absolute inset-x-0 bottom-6 text-center text-[12px] tracking-[0.35em] text-white/70"></p>
+    </div>
+  </div>
+
+  <!-- MODAL MỪNG CƯỚI (VietQR) -->
+  <div id="gift-modal" class="overlay fixed inset-0 z-[75]" role="dialog" aria-modal="true" aria-labelledby="gift-title" aria-hidden="true">
+    <div class="absolute inset-0 bg-ink/55 backdrop-blur-[2px]" data-close-gift></div>
+    <div class="pointer-events-none absolute inset-0 flex items-end justify-center sm:items-center sm:p-6">
+      <div class="sheet paper pointer-events-auto relative max-h-[92vh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] px-6 pb-8 pt-3 shadow-2xl sm:max-w-[420px] sm:rounded-[28px] sm:pt-8">
+        <div class="mx-auto mb-5 h-1.5 w-12 rounded-full bg-ink/15 sm:hidden"></div>
+        <button type="button" data-close-gift class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-soft text-ink/70 transition hover:bg-gold hover:text-white" aria-label="Đóng">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+        <div class="text-center">
+          <p class="font-script text-[34px] leading-tight text-gold">Wedding Gift</p>
+          <h3 id="gift-title" class="mt-1 text-[11px] font-medium uppercase tracking-[0.38em] text-ink/70">Hộp mừng cưới</h3>
+          <p class="mx-auto mt-3 max-w-[320px] text-[13px] leading-6 text-muted">Cảm ơn tình cảm của bạn dành cho chúng mình. Bạn có thể quét mã QR bằng ứng dụng ngân hàng để gửi quà mừng.</p>
+        </div>
+        <div id="gift-body" class="mt-6"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toast" class="toast pointer-events-none fixed bottom-24 z-[95] flex max-w-[90vw] items-center gap-2 rounded-full bg-ink/90 px-5 py-3 text-[13px] text-white shadow-xl" role="status" aria-live="polite">
+    <span class="ic-ok text-emerald-300"><i data-lucide="circle-check" class="h-4 w-4"></i></span>
+    <span class="ic-err text-amber-300"><i data-lucide="triangle-alert" class="h-4 w-4"></i></span>
+    <span id="toast-text"></span>
+  </div>
+
+  <audio id="bgm" loop preload="none" playsinline></audio>
+
+  <!-- Mã chạy: core → sections (dựng HTML) → features (hành vi) → main. Thứ tự là bắt buộc. -->
+  <script src="./js/core/utils.js"></script>
+  <script src="./js/core/constants.js"></script>
+  <script src="./js/core/validate.js"></script>
+  <script src="./js/core/clipboard.js"></script>
+  <script src="./js/core/storage.js"></script>
+  <script src="./js/core/api.js"></script>
+  <script src="./js/sections/shared.js"></script>
+  <script src="./js/sections/hero.js"></script>
+  <script src="./js/sections/invitation.js"></script>
+  <script src="./js/sections/calendar.js"></script>
+  <script src="./js/sections/venue.js"></script>
+  <script src="./js/sections/schedule.js"></script>
+  <script src="./js/sections/album.js"></script>
+  <script src="./js/sections/rsvp.js"></script>
+  <script src="./js/sections/gift.js"></script>
+  <script src="./js/sections/footer.js"></script>
+  <script src="./js/sections/cover.js"></script>
+  <script src="./js/sections/index.js"></script>
+  <script src="./js/features/toast.js"></script>
+  <script src="./js/features/music.js"></script>
+  <script src="./js/features/cover.js"></script>
+  <script src="./js/features/fit-text.js"></script>
+  <script src="./js/features/reveal.js"></script>
+  <script src="./js/features/countdown.js"></script>
+  <script src="./js/features/tabs.js"></script>
+  <script src="./js/features/lightbox.js"></script>
+  <script src="./js/features/gift-modal.js"></script>
+  <script src="./js/features/rsvp-form.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
