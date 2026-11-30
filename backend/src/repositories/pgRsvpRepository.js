@@ -28,10 +28,11 @@ function createPgRsvpRepository(pool) {
       );
       return { id: Number(rows[0].id), createdAt };
     },
+    /** Sổ lưu bút công khai: chỉ lời chúc ĐÃ DUYỆT. */
     async listWishes(site, limit = 200) {
       const { rows } = await query(
         `SELECT name, side, message, created_at AS "createdAt"
-           FROM rsvps WHERE site = $1 AND message <> ''
+           FROM rsvps WHERE site = $1 AND message <> '' AND approved
           ORDER BY created_at DESC, id DESC LIMIT $2`,
         [site, limit]
       );
@@ -39,12 +40,17 @@ function createPgRsvpRepository(pool) {
     },
     async listAll(site = null) {
       const { rows } = await query(
-        `SELECT id, site, invitation_type AS "invitationType", couple, name, side, attending, guests, message, created_at AS "createdAt"
+        `SELECT id, site, invitation_type AS "invitationType", couple, name, side, attending, guests, message, approved, created_at AS "createdAt"
            FROM rsvps WHERE ($1::text IS NULL OR site = $1)
           ORDER BY created_at DESC, id DESC`,
         [site]
       );
       return rows.map((r) => ({ ...r, id: Number(r.id), createdAt: iso(r.createdAt) }));
+    },
+    /** Duyệt (true) hoặc ẩn lại (false) lời chúc của 1 dòng. Trả true nếu có dòng đó, false nếu không. */
+    async setApproved(id, approved) {
+      const res = await query('UPDATE rsvps SET approved = $2 WHERE id = $1', [id, Boolean(approved)]);
+      return res.rowCount > 0;
     },
     async summary(site = null) {
       const { rows } = await query(

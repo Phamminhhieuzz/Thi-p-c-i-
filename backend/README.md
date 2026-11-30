@@ -40,9 +40,10 @@ backend/
 | Phương thức & đường dẫn | Ai gọi | Mô tả |
 |---|---|---|
 | `GET /api/health` | ai cũng được | Kiểm tra server sống |
-| `GET /api/wishes?site=<khoá thiệp>` | frontend | Sổ lưu bút: `{wishes:[{name, side, message, createdAt}]}`, mới nhất trước, tối đa 200 |
+| `GET /api/wishes?site=<khoá thiệp>` | frontend | Sổ lưu bút: `{wishes:[{name, side, message, createdAt}]}`, mới nhất trước, tối đa 200. **Chỉ trả lời chúc đã được duyệt** (xem mục "Duyệt lời chúc") |
 | `POST /api/rsvps` | frontend | Lưu RSVP. Body JSON: `site, invitationType, couple, name, side, attending, guests, message`. Trả `201 {ok, id, createdAt}` |
-| `GET /api/admin/rsvps?site=&format=csv` | chủ thiệp | Toàn bộ RSVP (JSON, hoặc CSV mở thẳng bằng Excel). Cần `X-Admin-Key` |
+| `GET /api/admin/rsvps?site=&format=csv` | chủ thiệp | Toàn bộ RSVP (JSON có thêm `approved`, hoặc CSV mở thẳng bằng Excel, cột cuối "Trạng thái lời chúc"). Cần `X-Admin-Key` |
+| `PATCH /api/admin/rsvps/:id` | chủ thiệp | Duyệt hoặc ẩn lời chúc của 1 dòng. Body JSON `{"approved": true\|false}`. Trả `{ok, id, approved}`; `400` sai id/body, `404` không có dòng đó |
 | `GET /api/admin/summary?site=` | chủ thiệp | Tổng số phản hồi / số người đi / số khách theo từng bên |
 | `GET /admin/` | chủ thiệp | Trang quản trị (HTML tĩnh). Mở trang không cần khoá nhưng phải nhập `ADMIN_KEY` mới xem được dữ liệu (xem mục dưới) |
 
@@ -50,9 +51,19 @@ backend/
 
 Lỗi luôn trả JSON `{error, message}`: `400` sai dữ liệu (kèm `details` theo từng trường), `401` sai khoá quản trị, `413` body quá lớn, `429` gửi quá nhiều, `503` chưa bật API quản trị.
 
+## Duyệt lời chúc
+
+Lời chúc khách gửi kèm RSVP **không hiện ngay** trong Sổ lưu bút: nó nằm ở trạng thái *chờ duyệt* cho tới khi chủ thiệp bấm **Duyệt** ở `/admin`. Mục đích: trẻ con hoặc người nghịch ghi linh tinh không hiện công khai.
+
+- Mọi dòng mới có `approved = false`. Chỉ `GET /api/wishes` lọc theo `approved`; thống kê, danh sách admin và CSV vẫn tính cả lời chưa duyệt (RSVP vẫn là RSVP).
+- **Ẩn** chỉ đổi `approved` về `false`, không xoá dữ liệu. Người gửi vẫn thấy lời của mình trên máy họ (bản lưu trong trình duyệt) nên không biết bị ẩn.
+- Khách không tự duyệt được: `POST /api/rsvps` bỏ qua mọi trường `approved`; chỉ API admin (cần `ADMIN_KEY`) đổi được.
+- **Nâng cấp từ bản cũ:** migration thêm cột `approved` (mặc định `false`) nên **mọi lời chúc đã có trước đó sẽ chuyển sang "chờ duyệt" và biến mất khỏi thiệp** cho tới khi bạn duyệt lại. Chỉ ảnh hưởng nếu đã có dữ liệu thật trước khi nâng cấp.
+- Form trên thiệp có dòng nhắc "Lời chúc sẽ hiện … sau khi cô dâu chú rể duyệt" khi thiệp chạy cùng backend (`apiEndpoint` có giá trị); chế độ demo không có dòng này vì không có ai duyệt.
+
 ## Trang quản trị `/admin`
 
-Mở `https://<tên-miền>/admin/`, nhập `ADMIN_KEY` (Render → Environment) để xem: tổng số lượt phản hồi, số người sẽ tham dự, tổng số khách, bảng theo bên, danh sách chi tiết có lọc theo thiệp / bên / tham dự và ô tìm theo tên hoặc lời chúc (không phân biệt dấu), nút **Tải CSV** (mở được bằng Excel) và **Làm mới**.
+Mở `https://<tên-miền>/admin/`, nhập `ADMIN_KEY` (Render → Environment) để xem: tổng số lượt phản hồi, số người sẽ tham dự, tổng số khách, số **lời chúc chờ duyệt**, bảng theo bên, danh sách chi tiết có lọc theo thiệp / bên / tham dự / trạng thái lời chúc và ô tìm theo tên hoặc lời chúc (không phân biệt dấu), nút **Duyệt / Ẩn** ở từng dòng, nút **Tải CSV** (mở được bằng Excel) và **Làm mới**.
 
 - Khoá chỉ gửi bằng header `X-Admin-Key`, không nằm trên địa chỉ trang; lưu trong `sessionStorage` của tab (đóng tab là mất), nút **Đăng xuất** xoá ngay. Không dùng cookie.
 - Trang không tải gì từ bên ngoài, CSP chỉ cho script/CSS cùng máy chủ, không cho nhúng iframe, có `noindex`, không cache. Tên và lời chúc luôn được hiển thị như chữ thường (không chạy HTML).

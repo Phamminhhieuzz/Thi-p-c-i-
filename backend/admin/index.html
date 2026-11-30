@@ -42,6 +42,7 @@
       <div class="stat good"><span class="num" id="st-attending">0</span><span class="lbl">Sẽ tham dự</span></div>
       <div class="stat"><span class="num" id="st-guests">0</span><span class="lbl">Tổng số khách</span></div>
       <div class="stat bad"><span class="num" id="st-absent">0</span><span class="lbl">Không tham dự</span></div>
+      <div class="stat wait"><span class="num" id="st-pending">0</span><span class="lbl">Lời chúc chờ duyệt</span></div>
     </section>
 
     <section class="card">
@@ -69,15 +70,24 @@
             <option value="no">Không</option>
           </select>
         </label>
+        <label>Lời chúc
+          <select id="f-wish">
+            <option value="">Tất cả</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="approved">Đã hiện trên thiệp</option>
+            <option value="none">Không có lời chúc</option>
+          </select>
+        </label>
         <label class="grow">Tìm theo tên hoặc lời chúc
           <input id="f-q" type="search" placeholder="Gõ để tìm…" autocomplete="off">
         </label>
       </div>
+      <p class="muted small">Lời chúc khách mới gửi sẽ <strong>chưa hiện</strong> trên thiệp cho tới khi bạn bấm “Duyệt”. Bấm “Ẩn” để gỡ lại một lời chúc đã hiện (dữ liệu không bị xoá).</p>
       <p class="muted small" id="count"></p>
       <div class="scroll">
         <table class="tbl" id="rsvp-table">
           <thead>
-            <tr><th>Thời gian</th><th>Họ tên</th><th>Bên</th><th>Tham dự</th><th class="r">Số người</th><th>Lời chúc</th></tr>
+            <tr><th>Thời gian</th><th>Họ tên</th><th>Bên</th><th>Tham dự</th><th class="r">Số người</th><th>Lời chúc</th><th>Hiển thị trên thiệp</th></tr>
           </thead>
           <tbody></tbody>
         </table>

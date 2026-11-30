@@ -7,7 +7,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { openDatabase } = require('../src/db');
+const fs = require('node:fs');
+const os = require('node:os');
+const { openDatabase, MIGRATIONS: SQLITE_MIGRATIONS } = require('../src/db');
 const { createRsvpRepository } = require('../src/repositories/rsvpRepository');
 const { createApp } = require('../src/app');
 const { buildPoolConfig, MIGRATIONS } = require('../src/pgdb');
@@ -51,7 +53,7 @@ function contract(label, open, { skip } = {}) {
       assert.equal(rows.length, 1);
       assert.deepEqual(rows[0], {
         id: saved.id, site: A, invitationType: 'both', couple: 'Khôi & Hân', name: 'Nguyễn Thị Ánh',
-        side: 'Khách Nhà Trai', attending: rows[0].attending, guests: 3, message: 'Chúc mừng 🎉\ndòng 2', createdAt: saved.createdAt,
+        side: 'Khách Nhà Trai', attending: rows[0].attending, guests: 3, message: 'Chúc mừng 🎉\ndòng 2', approved: false, createdAt: saved.createdAt,
       });
       assert.ok(rows[0].attending === true || rows[0].attending === 1, 'attending phải truthy');
     } finally { await s.close(); }
@@ -60,17 +62,40 @@ function contract(label, open, { skip } = {}) {
   test(`[${label}] listWishes: chỉ dòng có lời chúc, đúng site, mới nhất trước, có giới hạn, đủ 4 trường`, opts, async () => {
     const s = await open();
     try {
-      await s.repo.create(rsvp({ name: 'Một', message: 'chúc 1' })); await sleep(5);
-      await s.repo.create(rsvp({ name: 'Hai', message: 'chúc 2' })); await sleep(5);
+      const approve = async (r) => assert.equal(await s.repo.setApproved(r.id, true), true);
+      await approve(await s.repo.create(rsvp({ name: 'Một', message: 'chúc 1' }))); await sleep(5);
+      await approve(await s.repo.create(rsvp({ name: 'Hai', message: 'chúc 2' }))); await sleep(5);
       await s.repo.create(rsvp({ name: 'Ba', message: '' }));
-      await s.repo.create(rsvp({ name: 'Khác site', site: B, invitationType: 'groom', message: 'không thuộc A' }));
+      await s.repo.create(rsvp({ name: 'Chờ duyệt', message: 'chưa ai duyệt' }));
+      await approve(await s.repo.create(rsvp({ name: 'Khác site', site: B, invitationType: 'groom', message: 'không thuộc A' })));
       const w = await s.repo.listWishes(A);
       assert.deepEqual(w.slice(0, 2).map((x) => x.name), ['Hai', 'Một']);
-      assert.ok(!w.some((x) => x.name === 'Ba' || x.name === 'Khác site'));
+      assert.ok(!w.some((x) => x.name === 'Ba' || x.name === 'Khác site' || x.name === 'Chờ duyệt'), 'không lời trống, không site khác, không lời chưa duyệt');
       assert.deepEqual(Object.keys(w[0]).sort(), ['createdAt', 'message', 'name', 'side']);
       assert.equal(typeof w[0].createdAt, 'string');
       assert.equal((await s.repo.listWishes(A, 1)).length, 1);
       assert.deepEqual(await s.repo.listWishes('both:khong-co'), []);
+    } finally { await s.close(); }
+  });
+
+  test(`[${label}] setApproved: mặc định chờ duyệt; duyệt → hiện; ẩn lại → biến mất; không có id → false; dòng khác không đổi`, opts, async () => {
+    const s = await open();
+    try {
+      const a = await s.repo.create(rsvp({ name: 'A', message: 'chúc A' }));
+      const b = await s.repo.create(rsvp({ name: 'B', message: 'chúc B' }));
+      const flag = async (id) => (await s.repo.listAll(A)).find((r) => r.id === id).approved;
+      assert.equal(await flag(a.id), false);
+      assert.deepEqual(await s.repo.listWishes(A), []);
+      assert.equal(await s.repo.setApproved(a.id, true), true);
+      assert.equal(await flag(a.id), true);
+      assert.equal(typeof (await s.repo.listAll(A))[0].approved, 'boolean', 'approved phải là boolean ở cả 2 kho');
+      assert.equal(await flag(b.id), false, 'chỉ dòng được chọn đổi');
+      assert.deepEqual((await s.repo.listWishes(A)).map((w) => w.name), ['A']);
+      assert.equal(await s.repo.setApproved(a.id, true), true, 'duyệt lại dòng đã duyệt vẫn ổn');
+      assert.equal(await s.repo.setApproved(a.id, false), true);
+      assert.deepEqual(await s.repo.listWishes(A), []);
+      assert.equal((await s.repo.listAll(A)).find((r) => r.id === a.id).message, 'chúc A', 'ẩn không xoá lời chúc');
+      assert.equal(await s.repo.setApproved(987654, true), false);
     } finally { await s.close(); }
   });
 
@@ -133,6 +158,30 @@ test('[postgres] migration idempotent: mở lại nhiều lần / song song khô
   } finally { await pool.end(); await a.close(); await b.close(); }
 });
 
+test('[postgres] nâng cấp từ schema cũ (v1, chưa có cột approved): giữ nguyên dữ liệu, lời chúc cũ chuyển sang chờ duyệt', pgOpts, async () => {
+  const { Pool } = require('pg');
+  const pool = new Pool(buildPoolConfig(PG_URL).config);
+  let st;
+  try {
+    await pool.query('DROP TABLE IF EXISTS rsvps, schema_migrations');
+    await pool.query(MIGRATIONS[0]); // đúng schema bản trước khi có kiểm duyệt
+    await pool.query('CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+    await pool.query('INSERT INTO schema_migrations (version) VALUES (1)');
+    await pool.query(`INSERT INTO rsvps (site, invitation_type, couple, name, side, attending, guests, message, created_at)
+                      VALUES ($1, 'both', 'X & Y', 'Khách cũ', '', true, 2, 'lời chúc từ trước khi có kiểm duyệt', now())`, [A]);
+    st = await createStorage({ databaseUrl: PG_URL }); // migrate() chạy nốt các bản còn thiếu
+    const rows = await st.repo.listAll(A);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].name, 'Khách cũ');
+    assert.equal(rows[0].approved, false);
+    assert.deepEqual(await st.repo.listWishes(A), [], 'lời chúc cũ không tự hiện công khai');
+    assert.equal(await st.repo.setApproved(rows[0].id, true), true);
+    assert.equal((await st.repo.listWishes(A)).length, 1);
+    const { rows: v } = await pool.query('SELECT MAX(version)::int AS v FROM schema_migrations');
+    assert.equal(v[0].v, MIGRATIONS.length);
+  } finally { if (st) await st.close(); await pool.end(); }
+});
+
 test('[postgres] CSDL từ chối dữ liệu sai (CHECK) dù lớp validator bị bỏ qua', pgOpts, async () => {
   const s = await createStorage({ databaseUrl: PG_URL });
   try {
@@ -159,9 +208,13 @@ test('[postgres] qua HTTP đầu-cuối: POST → wishes → admin summary/csv; 
     assert.equal(r.status, 201);
     assert.ok(Number.isInteger((await r.json()).id));
     assert.equal((await post({ ...body, guests: 0 })).status, 400); // validator vẫn chặn trước khi tới DB
+    const H = { 'X-Admin-Key': 'khoa-test' };
+    assert.deepEqual((await (await fetch(`${base}/api/wishes?site=${site}`)).json()).wishes, [], 'chưa duyệt thì chưa hiện');
+    const id = (await (await fetch(`${base}/api/admin/rsvps?site=${site}`, { headers: H })).json()).rsvps[0].id;
+    const ap = await fetch(`${base}/api/admin/rsvps/${id}`, { method: 'PATCH', headers: { ...H, 'Content-Type': 'application/json' }, body: '{"approved":true}' });
+    assert.equal(ap.status, 200);
     const wishes = (await (await fetch(`${base}/api/wishes?site=${site}`)).json()).wishes;
     assert.equal(wishes[0].message, 'Trăm năm hạnh phúc ❤');
-    const H = { 'X-Admin-Key': 'khoa-test' };
     const sum = await (await fetch(`${base}/api/admin/summary?site=${site}`, { headers: H })).json();
     assert.equal(sum.totals.guests, 3);
     assert.equal(sum.totals.responses, 1);
@@ -184,7 +237,34 @@ test('[postgres] mất kết nối giữa chừng: kết nối bị ngắt thì 
   } finally { await admin.end(); await s.close(); }
 });
 
-/* ---- Không cần DB: cấu hình & thông báo lỗi ---- */
+/* ---- Không cần DB: nâng cấp schema SQLite, cấu hình & thông báo lỗi ---- */
+test('SQLite: nâng cấp từ schema cũ (v1, chưa có cột approved): giữ nguyên dữ liệu, lời chúc cũ chuyển sang chờ duyệt', async () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'thiep-migr-'));
+  const file = path.join(dir, 'cu.db');
+  try {
+    const old = new DatabaseSync(file);
+    old.exec(SQLITE_MIGRATIONS[0]);
+    old.exec('PRAGMA user_version = 1');
+    old.prepare(`INSERT INTO rsvps (site, invitation_type, couple, name, side, attending, guests, message, created_at)
+                 VALUES (?, 'both', 'X & Y', 'Khách cũ', '', 1, 2, 'lời chúc từ trước khi có kiểm duyệt', '2026-11-30T00:00:00.000Z')`).run(A);
+    old.close();
+
+    const db = openDatabase(file); // tự nâng cấp lên bản mới nhất
+    const repo = createRsvpRepository(db);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, SQLITE_MIGRATIONS.length);
+    const rows = await repo.listAll(A);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].name, 'Khách cũ');
+    assert.equal(rows[0].approved, false);
+    assert.deepEqual(await repo.listWishes(A), [], 'lời chúc cũ không tự hiện công khai');
+    assert.equal(await repo.setApproved(rows[0].id, true), true);
+    assert.equal((await repo.listWishes(A)).length, 1);
+    db.close();
+    openDatabase(file).close(); // mở lại lần nữa không lỗi, không nâng cấp lặp
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('buildPoolConfig: SSL tự nhận, ghi đè, và bỏ sslmode trong URL', () => {
   const remote = buildPoolConfig('postgresql://u:p@ep-abc.neon.tech/db?sslmode=require');
   assert.deepEqual(remote.config.ssl, { rejectUnauthorized: true });
