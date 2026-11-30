@@ -168,6 +168,22 @@ test('CORS: chỉ origin được liệt kê mới có header cho phép', async 
   t.close(); noCors.close();
 });
 
+test('cache: HTML và file config phải kiểm tra lại (no-cache); css/js vẫn cache 1 giờ ở production', async () => {
+  const t = await boot({ env: 'production' });
+  for (const p of ['/', '/index.html', '/config.js', '/configs/nha-trai.config.js']) {
+    const res = await t.call(p);
+    assert.equal(res.status, 200, p);
+    assert.equal(res.headers.get('cache-control'), 'no-cache', p);
+    assert.ok(res.headers.get('etag'), p + ' phải có ETag để kiểm tra lại');
+  }
+  for (const p of ['/css/styles.css', '/js/main.js']) {
+    const res = await t.call(p);
+    assert.equal(res.status, 200, p);
+    assert.match(res.headers.get('cache-control'), /max-age=3600/, p);
+  }
+  t.close();
+});
+
 test('API lạ → 404 JSON; serve frontend: / và file tĩnh; header bảo mật', async () => {
   const t = await boot();
   const nf = await t.call('/api/khong-co');
