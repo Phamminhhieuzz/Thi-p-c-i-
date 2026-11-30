@@ -14,6 +14,7 @@
 - **Sau MỖI việc quan trọng** (thêm/sửa tính năng, đổi cấu trúc, đổi cách deploy, quyết định thiết kế, lỗi đã sửa, bài học) Claude phải cập nhật file này **trong cùng lượt làm việc**, không để lần sau: dòng ngày ở "Cập nhật lần cuối", mục 2 (trạng thái), mục 8 (bài học/lỗi) nếu có, và thêm 1 dòng vào mục 10 (nhật ký).
 - Chỉ ghi điều thật đã làm/đã kiểm chứng; việc chưa xong hay chưa chạy thử trên máy người dùng thì ghi rõ là **chưa**.
 - Mọi lệnh git đưa cho người dùng phải có comment `#` giải thích từng lệnh.
+- **Tông màu luôn tươi tắn, hợp đám cưới** (yêu cầu của chủ dự án, từ góp ý của bạn thân 30/11/2026: "cưới mà để màu đen trắng nhìn ghê"): không dùng ảnh đen trắng làm ảnh bìa/màn mở thiệp, không phủ lớp đen dày lên ảnh, nền sáng, màu nhấn ấm (mặc định hiện tại: hồng đào `#B8485F` trên nền `#FFF9F6`). Khi làm thiệp mới hoặc chọn ảnh mẫu phải kiểm tra ảnh có màu và còn sáng sau khi phủ lớp gradient. Màu chữ trên nền/nút phải đạt tương phản ≥ 4.5:1 (đã tính cho bảng màu mặc định).
 - Sửa đúng phần được yêu cầu, theo quy ước đã có; xung đột giữa 2 file/config thì hỏi file nào là nguồn đúng, không tự gộp.
 
 ---
@@ -40,7 +41,7 @@ Dự án tách hai phần: **frontend** (giao diện, chạy được không c�
 - [ ] Chưa xác nhận `npm start` chạy được trên máy Windows (Node 24.19) sau khi đổi sang `node:sqlite`.
 - [ ] `apiEndpoint` trong config mẫu vẫn để `""` (chế độ demo) — muốn lưu thật phải đổi thành `"/api"`.
 - [x] Đã deploy demo lên Render (gói free): https://thiep-cuoi-demo.onrender.com — tự deploy lại mỗi lần push lên `main`.
-- [x] 1 website, 3 link: `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`, link gốc `/` = thiệp chung (`config.js`). Đã test 35/35 (`e2e_links.py`, trong môi trường Claude); **chưa** push/deploy lên Render.
+- [x] 1 website, 3 link: `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`, link gốc `/` = thiệp chung (`config.js`). Đã test 35/35 (`e2e_links.py`, trong môi trường Claude), đã push (commit `736f5c0`) và deploy; đã mở thử 3 link trên Render bằng Chrome thật: đúng loại thiệp, đủ 9 khối, `apiEndpoint` = `/api`. **Chưa** gửi thử RSVP thật trên Render.
 
 ## 3. Cấu trúc thư mục
 
@@ -90,7 +91,7 @@ D:\thiep-cuoi\
 ## 5. Kiến trúc frontend
 
 - **Stack:** Tailwind CSS Play CDN `3.4.17` (ghim) · Lucide `1.84.0` (unpkg, ghim) · Google Fonts: Playfair Display, Dancing Script (500–700), Be Vietnam Pro · Vanilla JS (ES2017, không dùng `?.` / `??`).
-- **Màu theme:** `config.theme` → biến CSS `--c-bg`, `--c-surface`, `--c-text`, `--c-muted`, `--c-accent`, `--c-accent-soft` (dạng "R G B") → class Tailwind `cream`, `card`, `ink`, `muted`, `gold`, `soft` (dùng được `/opacity`).
+- **Màu theme:** `config.theme` → biến CSS `--c-bg`, `--c-surface`, `--c-text`, `--c-muted`, `--c-accent`, `--c-accent-soft` (dạng "R G B") → class Tailwind `cream`, `card`, `ink`, `muted`, `gold`, `soft` (dùng được `/opacity`). Bảng màu mặc định (30/11/2026, tươi tắn, đã tính tương phản): nền `#FFF9F6`, thẻ `#FFFFFF`, chữ `#3B2A30`, chữ phụ `#85696F`, nhấn `#B8485F`, nhấn nhạt `#FCE9ED`.
 - **Luồng chạy (`main.js`):** `validateConfig` → `renderAll` (9 khối dạng chuỗi HTML) → `lucide.createIcons` → `initFitText` → nhạc, cover, reveal, đếm ngược, tabs, lightbox, modal VietQR, RSVP.
 - **Thứ tự 9 khối (id):** `hero` → `invitation` → `calendar` → `venue` → `schedule` → `album` → `rsvp` → `gift` → `thanks` (footer).
 - **Luật theo loại thiệp:** hằng `TYPES` trong `core/constants.js` (nameOrder, parentOrder, events, gifts, side).
@@ -146,6 +147,7 @@ D:\thiep-cuoi\
 - Tên thư mục có dấu / dấu cách sẽ thành `thi%E1%BB%87p%20…` trong URL khi deploy → luôn đặt tên không dấu.
 - `render.yaml`: trong YAML, chuỗi thường chứa `: ` (như `apiEndpoint: ""`) làm hỏng cú pháp → Render báo "A Blueprint file was found, but there was an issue". Lệnh dài phải đặt trong khối `|-`, và phải kiểm bằng `yaml.safe_load` chứ không chỉ thử riêng lệnh `sed`.
 - Render gói free: không có ổ đĩa bền (SQLite mất khi redeploy/khởi động lại), ngủ sau ~15 phút không truy cập (lần mở đầu chờ lâu), tự deploy mỗi lần push lên `main`. Repo GitHub hiện để **Public** → với khách thật nên chuyển Private; dữ liệu mẫu có số tài khoản **giả** (0123456789 Vietcombank, 9876543210 Techcombank) và nhạc CC BY 3.0 cần ghi nguồn.
+- Thiệp mẫu từng bị chê "nhìn ghê" vì **ảnh màn mở thiệp là ảnh đen trắng thật** (Unsplash `photo-1759271493839-…`) cộng lớp phủ đen 55→80% ở `index.html` và 40→80% ở `hero.js` (CSS không hề có `grayscale`). Đã đổi sang ảnh màu `photo-1710587385535-…`, giảm lớp phủ còn 25→55% (màn mở thiệp) và 25→60% (hero), và đổi bảng màu (xem mục 5). Ảnh đen trắng không thể "tô màu" bằng CSS → phải thay ảnh.
 - Nạp config theo `?t=` bằng `document.write` thẻ `<script>` (đồng bộ, đúng thứ tự, chạy được cả `file://`) và chỉ lấy đường dẫn từ bảng whitelist, không ghép trực tiếp từ URL.
 
 ## 9. Việc tiếp theo (gợi ý)
@@ -153,7 +155,13 @@ D:\thiep-cuoi\
 1. Trên máy: `npm run install:all`, `npm start`, thử gửi RSVP thật; nếu lỗi thì kiểm tra `node -v` (cần ≥ 22.13). Node in cảnh báo "SQLite is an experimental feature" khi chạy — bình thường.
 2. Đặt `apiEndpoint: "/api"` cho thiệp thật, đặt `ADMIN_KEY`, thay số tài khoản thật và nhạc của khách.
 3. Deploy: `render.yaml` ở thư mục gốc dùng cho Render (1 web service, `buildCommand` tự đổi `apiEndpoint` thành `"/api"` trong `config.js` và cả 3 file `configs/*.config.js`, thiếu file nào là build FAIL; `ADMIN_KEY` tự sinh). Gói free **không có ổ đĩa bền** → SQLite mất khi redeploy/khởi động lại và máy ngủ sau ~15 phút không có truy cập; chỉ hợp để demo. Bản thật: VPS hoặc Render gói trả phí + Disk gắn vào `backend/data`. Các nơi khác (Railway…) và đặt `HOST=0.0.0.0`, `TRUST_PROXY=1`, ổ đĩa bền cho `backend\data`.
-4. Tuỳ chọn: tự tính `lunarDate` từ `date`; thẻ OG tĩnh để hiện ảnh/tiêu đề khi share qua Zalo/Facebook; trang quản trị nhỏ xem RSVP; build CSS tĩnh thay Tailwind Play CDN (bỏ cảnh báo "should not be used in production" và cho phép đặt CSP).
+4. **Tên miền riêng (đã chốt hướng, chưa làm):** mua domain không dấu, ngắn, tên chú rể đứng trước (ví dụ với cặp Kết & Nguyệt: `ketnguyet.com`, `ketvanguyet.com`, `ket-nguyet.com`, `ketnguyet.vn`; chỉ là ví dụ, chưa phải khách thật). Gắn vào đúng service Render: Settings → Custom Domains → tạo bản ghi DNS Render đưa → Render tự cấp HTTPS; link `onrender.com` cũ vẫn dùng được và `?t=` không cần sửa. Cả 3 link vẫn là **một** website, chỉ khác đuôi; đuôi không ẩn được vì server dựa vào nó để biết khách nào xem thiệp nào.
+5. **Link đẹp (đã chốt hướng, chưa làm):** sau khi có domain thêm route để `/nha-trai` và `/nha-gai` mở đúng thiệp (`/` hoặc `/ca-hai` = thiệp chung), **vẫn giữ `?t=`** để link đã gửi không hỏng. Phương án khác: tên miền con (`trai.…`), phức tạp hơn nên chưa chọn.
+6. **Lưu dữ liệu bền (nên làm trước khi gửi cho khách thật):** Render free xoá SQLite mỗi lần redeploy/khởi động lại → đổi sang Postgres miễn phí (Supabase hoặc Neon). Phải sửa `backend/src/db.js` và `repositories/`; `validators/`, routes và giao diện giữ nguyên.
+7. **Quy trình nhánh Git (đã thống nhất, áp dụng từ lần sau):** `main` = bản đang chạy thật và tự deploy lên Render; mỗi việc làm trên nhánh riêng `feature/ten-viec` (hoặc `fix/…`), push nhánh rồi gộp vào `main` bằng Pull Request; chỉ thêm nhánh `staging` khi có từ 2 khách trở lên hoặc có người khác cùng sửa code. Tạo nhánh **trước** khi commit (lần `?t=` đã commit thẳng vào `main`, nên nhánh `feature/link-theo-ben` thừa và đã xoá).
+8. **Chi tiết "Hộp mừng cưới" (chủ dự án chụp từ thiệp tham khảo cocohappii, khoanh tiêu đề; chưa làm):** khối quà tặng cần tiêu đề chữ viết tay lớn "Hộp mừng cưới" kèm một dòng cảm ơn ngay dưới ("Cảm ơn tình cảm của mọi người đã dành cho chúng mình!"), rồi hình hộp quà trong khung. Hiện khối này là tiêu đề "Wedding Gift" + nhãn nhỏ "Hộp mừng cưới" + thẻ có nút "Mở hộp mừng cưới". Chưa chốt chính xác phần nào cần thêm (dòng cảm ơn, đổi tiêu đề, hay cả hình hộp quà): phải hỏi lại trước khi sửa. Không chép hình minh hoạ của cocohappii; dùng hình tự vẽ hoặc biểu tượng riêng.
+9. **Ý tưởng từ chủ dự án, chưa chốt:** trang tự cuộn chậm xuống cho đẹp; khách chạm giữ màn hình (hoặc click chuột trên máy tính) thì dừng để đọc, thả tay thì tự cuộn tiếp. Bạn thân cũng nói vuốt tay thủ công vẫn dùng được. Nhà Trai và Nhà Gái là 2 thiệp riêng, mỗi bên 1 mã QR; thiệp chung có 2 mã QR.
+10. Tuỳ chọn: tự tính `lunarDate` từ `date`; thẻ OG tĩnh để hiện ảnh/tiêu đề khi share qua Zalo/Facebook; trang quản trị nhỏ xem RSVP; build CSS tĩnh thay Tailwind Play CDN (bỏ cảnh báo "should not be used in production" và cho phép đặt CSP).
 
 ## 10. Nhật ký
 
@@ -162,3 +170,5 @@ D:\thiep-cuoi\
 - **30/11/2026 (sau đó):** `npm install` trên Windows + Node 24.19 lỗi vì `better-sqlite3` 13 không có bản dựng sẵn và đòi Visual Studio → đổi sang `node:sqlite` (chỉ sửa `db.js`; repository và test không đổi), bỏ gói khỏi `package.json`, lock file tạo lại.
 - **30/11/2026 (deploy):** Đưa code lên GitHub (`Phamminhhieuzz/Thi-p-c-i-`, Public), tạo Render từ `render.yaml` (Blueprint), service `thiep-cuoi-demo` chạy ở https://thiep-cuoi-demo.onrender.com, `/api/health` OK. Lỗi YAML của `render.yaml` đã sửa (xem mục 8). Chưa kiểm tra giao diện trên trình duyệt thật và chưa thử gửi RSVP thật trên Render.
 - **30/11/2026 (sau đó nữa):** Chốt "1 website, 3 link": `index.html` chọn config theo `?t=` (whitelist, nạp bằng `document.write` để vẫn chạy khi mở `file://`); `render.yaml` sed cả 3 config. Thêm `e2e_links.py` (35/35); bộ cũ vẫn 164/164, 11/11, 15/15. Khoá `site` tách sẵn theo `invitationType` nên RSVP và lời chúc của 3 link không lẫn nhau. Link Nhà Trai/Nhà Gái không hỏi bên (tự gán), link chung hỏi bên.
+- **30/11/2026 (kiểm tra live + quyết định):** Mở thử 3 link trên Render bằng Chrome thật, đều đúng. Chốt hướng tên miền riêng, link đẹp `/nha-trai` `/nha-gai`, Postgres thay SQLite và quy trình nhánh Git (xem mục 9, các việc 4–7); tất cả **chưa làm**, chỉ ghi quyết định.
+- **30/11/2026 (đổi tông màu):** Sửa theo góp ý của bạn thân: thay ảnh màn mở thiệp đen trắng bằng ảnh màu, giảm lớp phủ đen, đổi bảng màu sang hồng đào/nền sáng trong `config.js` và cả 3 file `configs/`, đổi màu mũi tên ô chọn trong `styles.css`. Test: frontend 164/164, `e2e_links` 35/35, e2e 15/15. **Chưa** push và chưa xem bằng ảnh thật trên Render (bản thử máy Claude dùng ảnh giả màu xám). Đã ghi quy tắc "tông màu tươi tắn" ở mục 0 và chi tiết "Hộp mừng cưới" ở mục 9.
