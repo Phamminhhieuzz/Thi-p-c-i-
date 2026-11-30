@@ -86,6 +86,10 @@
 
   <!-- NÚT NỔI: Mừng cưới + Nhạc nền -->
   <div id="fab" class="fab fixed bottom-5 z-[60] flex flex-col items-center gap-3">
+    <button type="button" id="scroll-btn" hidden class="grid h-12 w-12 place-items-center rounded-full bg-card text-gold shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] ring-4 ring-white/70 transition hover:scale-105" aria-label="Tạm dừng tự cuộn" aria-pressed="true">
+      <span data-scroll-icon="on" class="grid place-items-center"><i data-lucide="pause" class="h-5 w-5"></i></span>
+      <span data-scroll-icon="off" hidden class="grid place-items-center"><i data-lucide="play" class="h-5 w-5"></i></span>
+    </button>
     <button type="button" data-open-gift class="grid h-12 w-12 place-items-center rounded-full bg-gold text-white shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] ring-4 ring-white/70 transition hover:scale-105" aria-label="Mở hộp mừng cưới">
       <i data-lucide="gift" class="h-5 w-5"></i>
     </button>
@@ -169,6 +173,7 @@
   <script src="./js/features/reveal.js"></script>
   <script src="./js/features/countdown.js"></script>
   <script src="./js/features/tabs.js"></script>
+  <script src="./js/features/autoscroll.js"></script>
   <script src="./js/features/lightbox.js"></script>
   <script src="./js/features/gift-modal.js"></script>
   <script src="./js/features/rsvp-form.js"></script>

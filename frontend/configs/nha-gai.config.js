@@ -190,4 +190,14 @@ window.WEDDING_CONFIG = {
     title: "Thank you", // Tiêu đề chữ ký
     message: "Cảm ơn quý khách đã dành thời gian xem thiệp. Sự hiện diện và lời chúc của quý khách là món quà ý nghĩa nhất đối với gia đình chúng tôi.", // Lời cảm ơn
   },
+
+  // ---------------------------------------------------------------------------
+  // 15. TỰ TRÔI — sau khi mở thiệp, trang tự cuộn chậm xuống cho khách xem.
+  //     Chạm giữ màn hình (hoặc bấm giữ chuột) / đang nhập form / mở popup → dừng; thả tay → chạy tiếp.
+  //     Khách vẫn vuốt tay bình thường và có nút ⏸ ở góc phải để tắt/bật. Máy bật "giảm chuyển động" thì tự tắt.
+  // ---------------------------------------------------------------------------
+  autoScroll: {
+    enabled: true, // true = bật · false = tắt hẳn (không hiện cả nút ⏸)
+    speed: 40,     // Tốc độ (điểm ảnh/giây, từ 5 đến 300): 25 rất chậm · 40 vừa · 70 nhanh
+  },
 };
