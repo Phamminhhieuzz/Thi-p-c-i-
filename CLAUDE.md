@@ -9,6 +9,15 @@
 
 ---
 
+## 0. Quy tắc ghi nhớ (bắt buộc)
+
+- **Sau MỖI việc quan trọng** (thêm/sửa tính năng, đổi cấu trúc, đổi cách deploy, quyết định thiết kế, lỗi đã sửa, bài học) Claude phải cập nhật file này **trong cùng lượt làm việc**, không để lần sau: dòng ngày ở "Cập nhật lần cuối", mục 2 (trạng thái), mục 8 (bài học/lỗi) nếu có, và thêm 1 dòng vào mục 10 (nhật ký).
+- Chỉ ghi điều thật đã làm/đã kiểm chứng; việc chưa xong hay chưa chạy thử trên máy người dùng thì ghi rõ là **chưa**.
+- Mọi lệnh git đưa cho người dùng phải có comment `#` giải thích từng lệnh.
+- Sửa đúng phần được yêu cầu, theo quy ước đã có; xung đột giữa 2 file/config thì hỏi file nào là nguồn đúng, không tự gộp.
+
+---
+
 ## 1. Mục tiêu
 
 Bộ template thiệp cưới online (mobile-first, thanh lịch, tối giản — tham khảo phong cách Cocohappii) để thay thông tin cho từng khách rồi deploy. Có 3 loại thiệp:
@@ -30,7 +39,8 @@ Dự án tách hai phần: **frontend** (giao diện, chạy được không c�
 - [x] Chuyển sang `D:\thiep-cuoi` với cấu trúc `backend/` + `frontend/`; đã xoá 3 thư mục cũ và bản gộp cũ.
 - [ ] Chưa xác nhận `npm start` chạy được trên máy Windows (Node 24.19) sau khi đổi sang `node:sqlite`.
 - [ ] `apiEndpoint` trong config mẫu vẫn để `""` (chế độ demo) — muốn lưu thật phải đổi thành `"/api"`.
-- [ ] Chưa deploy. Đã có `render.yaml` (Render, gói free) cho bản demo — cần repo Git (GitHub) để Render kéo code; chưa kết nối GitHub/Render.
+- [x] Đã deploy demo lên Render (gói free): https://thiep-cuoi-demo.onrender.com — tự deploy lại mỗi lần push lên `main`.
+- [x] 1 website, 3 link: `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`, link gốc `/` = thiệp chung (`config.js`). Đã test 35/35 (`e2e_links.py`, trong môi trường Claude); **chưa** push/deploy lên Render.
 
 ## 3. Cấu trúc thư mục
 
@@ -57,7 +67,7 @@ D:\thiep-cuoi\
     └── data\                        ← file SQLite wedding.db sinh ra ở đây (không đưa lên git)
 ```
 
-- `index.html` chỉ đọc `./config.js`. Sửa file trong `configs/` **không có tác dụng** cho đến khi chép ra thành `config.js`.
+- `index.html` chọn file config theo `?t=` (whitelist: `nha-trai` · `nha-gai` · `ca-hai` → `configs/<tên>.config.js`); không có `?t=` hoặc giá trị lạ → `./config.js`. Vì vậy `config.js` là link gốc `/`, còn 3 file trong `configs/` là 3 link `?t=`; sửa `configs/` có tác dụng ngay với link `?t=` tương ứng, nhưng **không** đổi link gốc.
 - Đường dẫn script trong `index.html` có thứ tự bắt buộc: `core` → `sections` → `features` → `main`.
 
 ## 4. Quy trình
@@ -134,12 +144,15 @@ D:\thiep-cuoi\
 - Extension Claude in Chrome và trình duyệt tích hợp của Claude không mở được `file://` → kiểm thử bằng Chrome headless trong môi trường của Claude (CDN thay bằng bản local cùng phiên bản, font thật từ @fontsource). Bộ test trình duyệt không nằm trong dự án; muốn chạy lại thì nhờ Claude dựng lại. Test backend (`npm test`) thì có sẵn.
 - Test Node: `fetch().text()` tự bỏ BOM nên muốn kiểm tra BOM của CSV phải đọc `arrayBuffer`; server test phải đóng hết kết nối (`closeAllConnections`) kể cả khi test lỗi, nếu không `node --test` treo.
 - Tên thư mục có dấu / dấu cách sẽ thành `thi%E1%BB%87p%20…` trong URL khi deploy → luôn đặt tên không dấu.
+- `render.yaml`: trong YAML, chuỗi thường chứa `: ` (như `apiEndpoint: ""`) làm hỏng cú pháp → Render báo "A Blueprint file was found, but there was an issue". Lệnh dài phải đặt trong khối `|-`, và phải kiểm bằng `yaml.safe_load` chứ không chỉ thử riêng lệnh `sed`.
+- Render gói free: không có ổ đĩa bền (SQLite mất khi redeploy/khởi động lại), ngủ sau ~15 phút không truy cập (lần mở đầu chờ lâu), tự deploy mỗi lần push lên `main`. Repo GitHub hiện để **Public** → với khách thật nên chuyển Private; dữ liệu mẫu có số tài khoản **giả** (0123456789 Vietcombank, 9876543210 Techcombank) và nhạc CC BY 3.0 cần ghi nguồn.
+- Nạp config theo `?t=` bằng `document.write` thẻ `<script>` (đồng bộ, đúng thứ tự, chạy được cả `file://`) và chỉ lấy đường dẫn từ bảng whitelist, không ghép trực tiếp từ URL.
 
 ## 9. Việc tiếp theo (gợi ý)
 
 1. Trên máy: `npm run install:all`, `npm start`, thử gửi RSVP thật; nếu lỗi thì kiểm tra `node -v` (cần ≥ 22.13). Node in cảnh báo "SQLite is an experimental feature" khi chạy — bình thường.
 2. Đặt `apiEndpoint: "/api"` cho thiệp thật, đặt `ADMIN_KEY`, thay số tài khoản thật và nhạc của khách.
-3. Deploy: `render.yaml` ở thư mục gốc dùng cho Render (1 web service, `buildCommand` tự đổi `apiEndpoint` thành `"/api"`, `ADMIN_KEY` tự sinh). Gói free **không có ổ đĩa bền** → SQLite mất khi redeploy/khởi động lại và máy ngủ sau ~15 phút không có truy cập; chỉ hợp để demo. Bản thật: VPS hoặc Render gói trả phí + Disk gắn vào `backend/data`. Các nơi khác (Railway…) và đặt `HOST=0.0.0.0`, `TRUST_PROXY=1`, ổ đĩa bền cho `backend\data`.
+3. Deploy: `render.yaml` ở thư mục gốc dùng cho Render (1 web service, `buildCommand` tự đổi `apiEndpoint` thành `"/api"` trong `config.js` và cả 3 file `configs/*.config.js`, thiếu file nào là build FAIL; `ADMIN_KEY` tự sinh). Gói free **không có ổ đĩa bền** → SQLite mất khi redeploy/khởi động lại và máy ngủ sau ~15 phút không có truy cập; chỉ hợp để demo. Bản thật: VPS hoặc Render gói trả phí + Disk gắn vào `backend/data`. Các nơi khác (Railway…) và đặt `HOST=0.0.0.0`, `TRUST_PROXY=1`, ổ đĩa bền cho `backend\data`.
 4. Tuỳ chọn: tự tính `lunarDate` từ `date`; thẻ OG tĩnh để hiện ảnh/tiêu đề khi share qua Zalo/Facebook; trang quản trị nhỏ xem RSVP; build CSS tĩnh thay Tailwind Play CDN (bỏ cảnh báo "should not be used in production" và cho phép đặt CSP).
 
 ## 10. Nhật ký
@@ -147,3 +160,5 @@ D:\thiep-cuoi\
 - **29/11/2026:** Tạo engine + 3 config mẫu, kiểm thử 164/164 bước; sửa 3 lỗi giao diện và căn lại tên phụ huynh; gộp về một thư mục mẫu; tạo file ghi nhớ này.
 - **30/11/2026:** Chuyển sang ổ D, tách `backend/` + `frontend/`. Frontend: tách `index.html` 1 file thành `css/` + `js/` (cắt nguyên mã gốc theo từng khối, không viết lại), đổi `mau-config` → `configs`, thêm `core/api.js`; vẫn 164/164. Backend mới Express + SQLite (11 test). End-to-end 15/15. Đổi contract `apiEndpoint` sang REST (xem mục 5). Xoá 3 thư mục cũ và bản gộp cũ theo yêu cầu.
 - **30/11/2026 (sau đó):** `npm install` trên Windows + Node 24.19 lỗi vì `better-sqlite3` 13 không có bản dựng sẵn và đòi Visual Studio → đổi sang `node:sqlite` (chỉ sửa `db.js`; repository và test không đổi), bỏ gói khỏi `package.json`, lock file tạo lại.
+- **30/11/2026 (deploy):** Đưa code lên GitHub (`Phamminhhieuzz/Thi-p-c-i-`, Public), tạo Render từ `render.yaml` (Blueprint), service `thiep-cuoi-demo` chạy ở https://thiep-cuoi-demo.onrender.com, `/api/health` OK. Lỗi YAML của `render.yaml` đã sửa (xem mục 8). Chưa kiểm tra giao diện trên trình duyệt thật và chưa thử gửi RSVP thật trên Render.
+- **30/11/2026 (sau đó nữa):** Chốt "1 website, 3 link": `index.html` chọn config theo `?t=` (whitelist, nạp bằng `document.write` để vẫn chạy khi mở `file://`); `render.yaml` sed cả 3 config. Thêm `e2e_links.py` (35/35); bộ cũ vẫn 164/164, 11/11, 15/15. Khoá `site` tách sẵn theo `invitationType` nên RSVP và lời chúc của 3 link không lẫn nhau. Link Nhà Trai/Nhà Gái không hỏi bên (tự gán), link chung hỏi bên.

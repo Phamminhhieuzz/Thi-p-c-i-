@@ -25,6 +25,18 @@ Muốn RSVP thật sự được lưu vào cơ sở dữ liệu, mở `frontend/
 
 Xem danh sách khách đã xác nhận: đặt `ADMIN_KEY` trong `backend/.env` (chép từ `backend/.env.example`), rồi mở `http://localhost:3000/api/admin/rsvps?format=csv` kèm header `X-Admin-Key`. Chi tiết ở `backend/README.md`.
 
+## 1 website, 3 link
+
+Cùng một website nhưng mỗi bên nhận một link riêng:
+
+| Gửi cho | Link |
+| --- | --- |
+| Khách Nhà Trai | `/?t=nha-trai` |
+| Khách Nhà Gái | `/?t=nha-gai` |
+| Bạn bè, khách cả hai bên | `/` hoặc `/?t=ca-hai` |
+
+Link `?t=` đọc file tương ứng trong `frontend/configs/`; link gốc `/` đọc `frontend/config.js`. Dữ liệu RSVP và lời chúc của mỗi link được lưu tách nhau.
+
 ## Làm thiệp cho khách mới
 
 1. Chép file mẫu trong `frontend/configs/` (`nha-trai`, `nha-gai`, `ca-hai`) đè lên `frontend/config.js`.

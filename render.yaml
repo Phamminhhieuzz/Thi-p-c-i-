@@ -5,10 +5,11 @@ services:
     name: thiep-cuoi-demo
     runtime: node
     plan: free
-    # Cài thư viện backend, rồi bật lưu RSVP thật cho bản deploy (apiEndpoint "/api") mà không đổi config.js trong repo
-    # (giữ "" trong repo để mở bằng double-click / Live Server vẫn chạy chế độ demo).
+    # Cài thư viện backend, rồi bật lưu RSVP thật cho bản deploy (apiEndpoint "/api") ở config.js VÀ cả 3 file trong configs/
+    # (1 website, 3 link ?t=...), mà không đổi file trong repo (giữ "" để mở bằng double-click / Live Server vẫn chạy chế độ demo).
+    # Bước cuối: nếu còn file nào chưa có "/api" thì build FAIL (không deploy ngầm bản sai).
     buildCommand: |-
-      npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/config.js && grep -q 'apiEndpoint: "/api",' frontend/config.js
+      npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/config.js frontend/configs/*.config.js && test -z "$(grep -L 'apiEndpoint: "/api",' frontend/config.js frontend/configs/*.config.js)"
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

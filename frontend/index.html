@@ -12,8 +12,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" />
 
-  <!-- Toàn bộ dữ liệu thiệp nằm trong config.js (cùng thư mục). Chỉ cần sửa file đó. -->
-  <script src="./config.js"></script>
+  <!-- Toàn bộ dữ liệu thiệp nằm trong config.js (cùng thư mục). Chỉ cần sửa file đó.
+       1 website, 3 link: ?t=nha-trai | ?t=nha-gai | ?t=ca-hai nạp file mẫu tương ứng trong configs/.
+       Không có ?t= hoặc giá trị lạ → dùng ./config.js (whitelist, không nạp đường dẫn tuỳ ý). -->
+  <script>
+    (function () {
+      var FILES = {
+        'nha-trai': './configs/nha-trai.config.js',
+        'nha-gai': './configs/nha-gai.config.js',
+        'ca-hai': './configs/ca-hai.config.js'
+      };
+      var t = '';
+      try { t = new URLSearchParams(location.search).get('t') || ''; } catch (e) {}
+      var file = Object.prototype.hasOwnProperty.call(FILES, t) ? FILES[t] : './config.js';
+      document.write('<script src="' + file + '"><\/script>');
+    })();
+  </script>
 
   <!-- Tailwind CSS (Play CDN v3, ghim phiên bản) + cấu hình màu/font -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
