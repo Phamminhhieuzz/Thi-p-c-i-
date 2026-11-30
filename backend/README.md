@@ -19,7 +19,7 @@ Cấu hình bằng biến môi trường: chép `.env.example` thành `.env` r�
 backend/
 ├── src/
 │   ├── server.js            ← điểm vào: mở kho dữ liệu, listen, tắt êm khi Ctrl+C
-│   ├── app.js               ← lắp ráp Express (dùng chung cho server và test)
+│   ├── app.js               ← lắp ráp Express (dùng chung cho server và test), kèm link đẹp /nha-trai · /nha-gai · /ca-hai
 │   ├── config.js            ← đọc biến môi trường
 │   ├── storage.js           ← chọn kho dữ liệu: có DATABASE_URL → PostgreSQL, không → SQLite
 │   ├── pgdb.js              ← kết nối PostgreSQL + migration (bảng schema_migrations)
@@ -92,6 +92,15 @@ Mở `https://<tên-miền>/admin/`, nhập `ADMIN_KEY` (Render → Environment)
 - CSV chặn "CSV injection" (ô bắt đầu bằng `=`, `+`, `-`, `@`).
 - Chỉ nghe `127.0.0.1` theo mặc định; CORS tắt trừ khi liệt kê origin trong `CORS_ORIGINS`.
 - Không đặt CSP vì thiệp dùng Tailwind Play CDN (cần script nội tuyến). Muốn CSP chặt thì build CSS tĩnh trước.
+
+## Link đẹp
+
+Ngoài kiểu cũ `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`, backend trả trang thiệp ở 3 đường dẫn **`/nha-trai`**, **`/nha-gai`**, **`/ca-hai`** (danh sách `PRETTY_LINKS` trong `src/app.js`). Trang tự đọc tên ở cuối đường dẫn để chọn file trong `frontend/configs/` (xem `frontend/index.html`); `?t=` hợp lệ vẫn được ưu tiên nên link đã gửi không đổi nghĩa.
+
+- Viết hoa khác (`/NHA-GAI`) hoặc có `/` ở cuối (`/nha-trai/`) → server trả `301` về dạng chuẩn (giữ nguyên `?query`), vì ảnh/css/js trong trang dùng đường dẫn tương đối và sẽ hỏng nếu trang nằm ở `/nha-trai/`.
+- Tên khác (`/khong-co`), đường dẫn con (`/nha-trai/config.js`) và phương thức khác GET/HEAD vẫn `404`.
+- Cache giống mọi file `.html`: `Cache-Control: no-cache` kèm ETag.
+- Thêm tên mới = thêm vào `PRETTY_LINKS`, vào bảng `FILES` trong `index.html` và tạo `configs/<tên>.config.js`. Các đường dẫn này chạy trên mọi tên miền nên gắn domain riêng không phải sửa code.
 
 ## Triển khai (gợi ý)
 

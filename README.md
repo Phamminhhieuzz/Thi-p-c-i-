@@ -31,11 +31,13 @@ Cùng một website nhưng mỗi bên nhận một link riêng:
 
 | Gửi cho | Link |
 | --- | --- |
-| Khách Nhà Trai | `/?t=nha-trai` |
-| Khách Nhà Gái | `/?t=nha-gai` |
-| Bạn bè, khách cả hai bên | `/` hoặc `/?t=ca-hai` |
+| Khách Nhà Trai | `/nha-trai` |
+| Khách Nhà Gái | `/nha-gai` |
+| Bạn bè, khách cả hai bên | `/` hoặc `/ca-hai` |
 
-Link `?t=` đọc file tương ứng trong `frontend/configs/`; link gốc `/` đọc `frontend/config.js`. Dữ liệu RSVP và lời chúc của mỗi link được lưu tách nhau.
+Ba đường dẫn đẹp này do backend phục vụ (`npm start` hoặc bản deploy). Mở thẳng `frontend/index.html` hoặc dùng server tĩnh (như Live Server) thì không có các đường dẫn này, hãy dùng kiểu cũ `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`. Kiểu cũ vẫn chạy ở mọi nơi nên link đã gửi không hỏng (nếu một link có cả hai thì `?t=` được ưu tiên).
+
+Mỗi link đọc file tương ứng trong `frontend/configs/`; link gốc `/` đọc `frontend/config.js`. Dữ liệu RSVP và lời chúc của mỗi link được lưu tách nhau.
 
 ## Làm thiệp cho khách mới
 

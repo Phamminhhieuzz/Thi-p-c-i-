@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Dancing+Script:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" />
 
   <!-- Toàn bộ dữ liệu thiệp nằm trong config.js (cùng thư mục). Chỉ cần sửa file đó.
-       1 website, 3 link: ?t=nha-trai | ?t=nha-gai | ?t=ca-hai nạp file mẫu tương ứng trong configs/.
-       Không có ?t= hoặc giá trị lạ → dùng ./config.js (whitelist, không nạp đường dẫn tuỳ ý). -->
+       1 website, 3 link: /nha-trai | /nha-gai | /ca-hai (kiểu cũ ?t=nha-trai | ?t=nha-gai | ?t=ca-hai vẫn dùng được) nạp file mẫu tương ứng trong configs/.
+       ?t= hợp lệ được ưu tiên; không có thì đọc tên ở cuối đường dẫn. Không khớp gì → dùng ./config.js (whitelist, không nạp đường dẫn tuỳ ý). -->
   <script>
     (function () {
       var FILES = {
@@ -26,6 +26,9 @@
       };
       var t = '';
       try { t = new URLSearchParams(location.search).get('t') || ''; } catch (e) {}
+      if (!Object.prototype.hasOwnProperty.call(FILES, t)) {
+        try { t = location.pathname.replace(/\/+$/, '').split('/').pop().toLowerCase(); } catch (e) {}
+      }
       var file = Object.prototype.hasOwnProperty.call(FILES, t) ? FILES[t] : './config.js';
       document.write('<script src="' + file + '"><\/script>');
     })();
