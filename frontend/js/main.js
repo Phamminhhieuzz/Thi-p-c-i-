@@ -1,7 +1,7 @@
 /* Khởi chạy: kiểm tra config → dựng giao diện → gắn hành vi */
 (function (W) {
   'use strict';
-  var cfg = W.cfg, safeUrl = W.safeUrl, TYPES = W.TYPES, validateConfig = W.validateConfig, showFatal = W.showFatal, renderAll = W.renderAll, refreshIcons = W.refreshIcons, initFitText = W.initFitText, initMusic = W.initMusic, initCover = W.initCover, initReveal = W.initReveal, initCountdown = W.initCountdown, initTabs = W.initTabs, initLightbox = W.initLightbox, initGift = W.initGift, initRsvp = W.initRsvp;
+  var cfg = W.cfg, safeUrl = W.safeUrl, TYPES = W.TYPES, validateConfig = W.validateConfig, showFatal = W.showFatal, renderAll = W.renderAll, refreshIcons = W.refreshIcons, initFitText = W.initFitText, initMusic = W.initMusic, initCover = W.initCover, initAutoScroll = W.initAutoScroll, initReveal = W.initReveal, initCountdown = W.initCountdown, initTabs = W.initTabs, initLightbox = W.initLightbox, initGift = W.initGift, initRsvp = W.initRsvp;
 
   function buildContext() {
     var type = TYPES[cfg.invitationType];
@@ -27,7 +27,8 @@
     refreshIcons();
     initFitText();
     var music = initMusic();
-    initCover(music);
+    var auto = initAutoScroll();
+    initCover(music, auto.start);
     initReveal();
     initCountdown(ctx);
     initTabs();
