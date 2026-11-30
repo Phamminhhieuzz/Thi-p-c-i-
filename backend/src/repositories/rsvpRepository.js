@@ -17,6 +17,16 @@ function createRsvpRepository(db) {
       ORDER BY created_at DESC, id DESC`
   );
   const updateApproved = db.prepare('UPDATE rsvps SET approved = ? WHERE id = ?');
+  const insertGift = db.prepare(
+    `INSERT INTO gifts (site, couple, recipient, name, amount, message, created_at)
+     VALUES (@site, @couple, @recipient, @name, @amount, @message, @createdAt)`
+  );
+  const selectGifts = db.prepare(
+    `SELECT id, site, couple, recipient, name, amount, message, reconciled, created_at AS createdAt
+       FROM gifts WHERE (@site IS NULL OR site = @site)
+      ORDER BY created_at DESC, id DESC`
+  );
+  const updateReconciled = db.prepare('UPDATE gifts SET reconciled = ? WHERE id = ?');
   const selectSummary = db.prepare(
     `SELECT site, side,
             COUNT(*)                                            AS responses,
@@ -47,6 +57,20 @@ function createRsvpRepository(db) {
     },
     async summary(site = null) {
       return selectSummary.all({ site });
+    },
+    /** Lưu 1 lượt khách báo đã chuyển khoản mừng cưới (tự khai); giờ tạo do server quyết định. */
+    async createGift(gift) {
+      const createdAt = new Date().toISOString();
+      const info = insertGift.run({ ...gift, createdAt });
+      return { id: Number(info.lastInsertRowid), createdAt };
+    },
+    /** Toàn bộ lượt mừng cưới (chỉ cho admin), mới nhất trước. */
+    async listGifts(site = null) {
+      return selectGifts.all({ site }).map((row) => ({ ...row, reconciled: row.reconciled === 1 }));
+    },
+    /** Đánh dấu đã đối chiếu (true) hoặc bỏ đánh dấu (false). Trả true nếu có dòng đó. */
+    async setGiftReconciled(id, reconciled) {
+      return updateReconciled.run(reconciled ? 1 : 0, id).changes > 0;
     },
   };
 }

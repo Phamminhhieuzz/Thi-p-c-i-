@@ -34,6 +34,27 @@
     if (g.addInfo) qs.push('addInfo=' + encodeURIComponent(g.addInfo));
     return qs.length ? url + '?' + qs.join('&') : url;
   }
+  /* Khung "Tôi đã chuyển khoản": khách tự báo để cô dâu chú rể ghi sổ. Chỉ hiện khi có backend (apiEndpoint); chế độ demo không có nơi nhận nên ẩn. */
+  function giftConfirm(g) {
+    if (!W.api.resolveEndpoint(cfg.apiEndpoint)) return '';
+    var k = esc(g.key);
+    return '<div class="mt-7 border-t border-gold/15 pt-6" data-gift-confirm>' +
+      '<p class="text-balance mx-auto max-w-[300px] text-[12.5px] leading-6 text-muted">Bạn đã chuyển khoản? Hãy báo để cô dâu chú rể ghi nhận và gửi lời cảm ơn (không bắt buộc).</p>' +
+      '<button type="button" data-gift-toggle aria-expanded="false" class="mt-3 inline-flex w-full max-w-[300px] items-center justify-center gap-2 rounded-full border border-gold bg-transparent px-6 py-3 text-[13px] font-medium text-gold transition hover:bg-gold hover:text-white"><i data-lucide="circle-check" class="h-4 w-4"></i>Tôi đã chuyển khoản</button>' +
+      '<form data-gift-form hidden novalidate class="mx-auto mt-5 max-w-[300px] space-y-4 text-left">' +
+      '<div><label for="gf-name-' + k + '" class="field-label">Họ và tên <span class="text-gold">*</span></label>' +
+      '<input id="gf-name-' + k + '" name="name" type="text" maxlength="60" autocomplete="name" placeholder="Nhập tên của bạn" class="field-input" />' +
+      '<p class="field-error" data-gift-error="name" hidden>Vui lòng nhập tên của bạn.</p></div>' +
+      '<div><label for="gf-amount-' + k + '" class="field-label">Số tiền đã mừng (VNĐ) <span class="font-normal text-muted">— không bắt buộc</span></label>' +
+      '<input id="gf-amount-' + k + '" name="amount" type="text" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Ví dụ: 500000" class="field-input" />' +
+      '<p class="field-error" data-gift-error="amount" hidden></p></div>' +
+      '<div><label for="gf-message-' + k + '" class="field-label">Lời nhắn <span class="font-normal text-muted">— không bắt buộc</span></label>' +
+      '<textarea id="gf-message-' + k + '" name="message" rows="3" maxlength="300" placeholder="Đôi lời gửi cô dâu chú rể…" class="field-input resize-none"></textarea></div>' +
+      '<button type="submit" data-gift-submit class="flex w-full items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 text-[13px] font-medium text-white transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"><i data-lucide="send" class="h-4 w-4"></i><span data-gift-submit-text>Gửi xác nhận</span></button>' +
+      '</form>' +
+      '<p data-gift-done hidden role="status" class="text-balance mx-auto mt-4 max-w-[300px] rounded-2xl bg-soft px-4 py-4 text-[13.5px] leading-6 text-ink"></p>' +
+      '</div>';
+  }
   function giftCard(g, ctx) {
     var acc = String(g.accountNo).replace(/\s+/g, '');
     var person = cfg[g.key] || {};
@@ -48,6 +69,7 @@
       (g.accountName ? '<div class="flex justify-between gap-4"><dt class="text-muted">Chủ tài khoản</dt><dd class="text-right font-medium uppercase text-ink">' + esc(g.accountName) + '</dd></div>' : '') +
       '</dl>' +
       '<button type="button" data-copy="' + esc(acc) + '" class="mt-6 inline-flex w-full max-w-[300px] items-center justify-center gap-2 rounded-full border border-gold bg-gold px-6 py-3 text-[13px] font-medium text-white transition hover:brightness-110"><i data-lucide="copy" class="h-4 w-4"></i>Sao chép STK</button>' +
+      giftConfirm(g) +
       '</div>';
   }
   function fillGiftModal(ctx) {

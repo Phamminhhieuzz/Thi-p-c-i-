@@ -56,4 +56,4 @@ function validateRsvp(body) {
   };
 }
 
-module.exports = { validateRsvp, isValidSite, INVITATION_TYPES };
+module.exports = { validateRsvp, isValidSite, stripControl, INVITATION_TYPES };
