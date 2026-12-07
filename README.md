@@ -1,6 +1,6 @@
 # Thiệp cưới online
 
-Thiệp cưới mobile-first gồm 2 thiệp: Nhà Trai (màu chàm) và Nhà Gái (màu son). Dự án có hai phần tách riêng:
+Thiệp cưới mobile-first gồm 2 thiệp: Nhà Trai (vàng đồng) và Nhà Gái (màu son), nền sáng. Dự án có hai phần tách riêng:
 
 ```
 thiep-cuoi/

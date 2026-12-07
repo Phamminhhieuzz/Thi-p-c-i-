@@ -19,14 +19,14 @@ window.WEDDING_CONFIG = {
   // 1. MÀU SẮC GIAO DIỆN (mã HEX dạng #RRGGBB)
   // ---------------------------------------------------------------------------
   theme: {
-    background: "#F5F2EC", // Nền giấy ngà
-    surface: "#FBFAF7", // Nền ô nhập lời chúc
-    text: "#1C2340", // Chữ chính (mực chàm đậm)
-    muted: "#5A6079", // Chữ phụ, chú thích
-    accent: "#2C3D78", // Màu nhấn: tiêu đề, nút (chàm — màu áo tấc chú rể)
-    accentSoft: "#E3E6EF", // Màu nhấn nhạt: nền khối lịch trình
-    deep: "#18213F", // Nền các dải đậm: ngày vui, mừng cưới, bìa
-    gold: "#B4925A", // Nhũ vàng: số đếm ngược, đường kẻ mảnh
+    background: "#FBF6EF", // Nền giấy kem sáng
+    surface: "#FFFFFF", // Nền ô nhập lời chúc
+    text: "#3B2D24", // Chữ chính (nâu cà phê đậm)
+    muted: "#73604F", // Chữ phụ, chú thích
+    accent: "#8C5A2B", // Màu nhấn: tiêu đề, nút, số đếm ngược (vàng đồng — tông nâu be ấm)
+    accentSoft: "#F3E5D3", // Nền sáng các dải: ngày vui, lịch trình, mừng cưới
+    deep: "#5E3D22", // Màu đậm phụ (ít dùng)
+    gold: "#B8925A", // Nhũ vàng: đường kẻ mảnh, viền con dấu
     seal: "#B32B24", // Son con dấu Song Hỷ
   },
 

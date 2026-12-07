@@ -11,7 +11,7 @@
       '<div class="envelope" aria-hidden="true"><span class="envelope-flap"></span>' + sealSvg('envelope-seal') + '</div>' +
       sectionTitle('Mừng cưới') +
       '<p class="lede">' + esc(thanks) + '</p>' +
-      '<button type="button" data-open-gift class="btn btn-light mt-7"><i data-lucide="qr-code" class="h-[18px] w-[18px]"></i>Xem mã QR mừng cưới</button>' +
+      '<button type="button" data-open-gift class="btn btn-solid mt-7"><i data-lucide="qr-code" class="h-[18px] w-[18px]"></i>Xem mã QR mừng cưới</button>' +
       '</section>';
   }
 

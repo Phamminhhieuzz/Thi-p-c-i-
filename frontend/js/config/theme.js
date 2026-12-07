@@ -1,4 +1,4 @@
-/* Áp màu theme từ config trước khi vẽ trang (tránh nháy màu). Mỗi thiệp một bộ màu: Nhà Trai màu chàm, Nhà Gái màu son. */
+/* Áp màu theme từ config trước khi vẽ trang (tránh nháy màu). Mỗi thiệp một bộ màu: Nhà Trai vàng đồng, Nhà Gái màu son. */
 (function () {
   var t = (window.WEDDING_CONFIG && window.WEDDING_CONFIG.theme) || {};
   var map = {
@@ -26,5 +26,5 @@
     root.style.setProperty('--select-arrow', 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'%23' + ah + '\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\' viewBox=\'0 0 24 24\'%3E%3Cpath d=\'m6 9 6 6 6-6\'/%3E%3C/svg%3E")');
   }
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && (t.deep || t.background)) meta.setAttribute('content', t.deep || t.background);
+  if (meta && t.background) meta.setAttribute('content', t.background);
 })();

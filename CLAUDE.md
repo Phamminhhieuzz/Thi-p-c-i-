@@ -33,13 +33,13 @@ Dự án tách hai phần: **frontend** (giao diện, chạy được không c�
 
 ## 2. Trạng thái hiện tại
 
-- [ ] **(07/12/2026) Thiết kế lại "Chàm & Son" + ảnh cưới thật — CHƯA merge/deploy, chờ chủ dự án duyệt ảnh chụp màn hình.** Nhánh `feat/thiet-ke-moi-anh-that`. Theo yêu cầu chủ dự án và cô dâu:
+- [ ] **(07/12/2026) Thiết kế lại "Vàng đồng & Son" + ảnh cưới thật — chủ dự án đã duyệt ("Ổn, đưa lên"), đang tạo PR để deploy.** Nhánh `feat/thiet-ke-moi-anh-that`. Theo yêu cầu chủ dự án và cô dâu:
   - Chỉ còn **2 link** `/nha-trai`, `/nha-gai`. **Đã bỏ:** link thiệp chung `/ca-hai` (cùng `frontend/config.js`, `configs/ca-hai.config.js`, loại `both`), **trang quản trị** `/admin` và toàn bộ `/api/admin/*`, `ADMIN_KEY`, phần xác nhận tham dự (đi/không đi, số người) và nút "Tôi đã chuyển khoản" (`/api/rsvps`, `/api/gifts`). Trang gốc `/`, `/ca-hai`, `/admin/`, đường dẫn lạ → `khong-tim-thay.html` (404, nhắc mở đúng link, không có link sang thiệp nào); `/?t=nha-trai` kiểu cũ → 301 về link đẹp.
   - **Sổ lưu bút:** form chỉ còn họ tên + lời chúc, **hiện ngay không cần duyệt** (chủ dự án: link gửi riêng, không đăng Facebook nên không lo bị phá). Bảng mới `wishes` (migration v4: `id, site, name, message, hidden, created_at`); `POST /api/wishes`, `GET /api/wishes?site=`. Gỡ 1 lời chúc: `UPDATE wishes SET hidden = true WHERE id = …` trong SQL Editor của Neon (không xoá). Bảng `rsvps`, `gifts` cũ **giữ nguyên dữ liệu** nhưng không còn dùng → lời chúc thử cũ và dòng TEST không còn hiện ở đâu. Câu đối + câu chúc truyền thống (chủ dự án chọn) chỉ là hoạ tiết, không ghi như lời khách; Claude không ký lời chúc bằng tên bịa.
   - **Ảnh thật** (Drive → máy chủ dự án `E:\nguyệt kết-20261207T145022Z-1-001\nguyệt kết`, 30 ảnh gốc ~45MP sRGB): theo cô dâu — bìa ngoài `3K5A9059`, bìa trong `3K5A9251`, album 10 ảnh đúng thứ tự (9104, 9139, 9251, 9264, 9416, 8773, 8963, 9045, 9515, 9233); Claude tự chọn (chủ dự án cho "tùy"): chân dung chú rể `8944`, cô dâu `8690`, ảnh cuối thiệp `9536`. Xuất JPEG q85, 4:4:4, progressive, làm nét nhẹ sau khi thu nhỏ, bỏ EXIF, giữ sRGB; mỗi ảnh 2–6 cỡ (640–1800 px, tổng 13,2 MB) trong `frontend/images/`; mọi `<img>` có `srcset` + `sizes` theo kích thước hiển thị thật (bìa dùng `67vh` vì ảnh 2:3 phủ màn hình cao) → điện thoại 3x nhận bản 1600–1800 px ("siêu nét, không vỡ ảnh" theo yêu cầu).
-  - **Giao diện** (theo skill thiết kế): mỗi thiệp mang màu áo tấc trong bộ ảnh truyền thống — Nhà Trai chàm `#2C3D78`, Nhà Gái son `#A1262B`; nền giấy ngà; Noto Serif Display (thay Playfair/Dancing Script; Bodoni Moda bị loại vì không có dấu tiếng Việt) + Be Vietnam Pro; điểm nhấn duy nhất là **con dấu son chữ Song Hỷ** (vẽ SVG bằng hình khối, không cần phông chữ Hán; bộ lọc mực `#seal-ink` trong `index.html`) — chạm để mở thiệp, lặp lại ở ngày cưới, phong bì mừng cưới, chữ ký cuối thiệp. Bỏ hiệu ứng hiện dần từng khối và tab; nút nổi xếp ngang; thêm `favicon.svg`, `meta robots noindex`.
-  - **Kiểm tra (môi trường Claude):** backend 31/31 (24 SQLite + 7 PostgreSQL thật chạy cục bộ bằng gói `embedded-postgres`); Chrome headless giả lập điện thoại 390×844 (2x và 3x), 360×740 và máy tính 1280×800, CDN thay bằng bản cục bộ: không lỗi console (trừ nhạc bị chặn trong môi trường thử), không tràn ngang, gửi lời chúc → hiện ngay, mở QR, xem ảnh lớn, trình duyệt chọn đúng cỡ ảnh. **Chưa** thử trên điện thoại thật/Zalo. **Xung đột với quy tắc mục 0** ("tông màu tươi tắn, màu nhấn ấm, không phủ lớp đen dày"): thiệp Nhà Trai màu chàm (lạnh), có dải nền đậm và lớp phủ đậm ở nửa dưới ảnh bìa ngoài → đã hỏi chủ dự án, chưa có trả lời lúc ghi dòng này.
-  - PDF hướng dẫn gửi ngày 07/12/2026 (nói về `/admin` và 3 link) **đã lỗi thời**; làm lại bản ngắn nếu chủ dự án cần.
+  - **Giao diện** (theo skill thiết kế): Nhà Trai **vàng đồng** `#8C5A2B` (họ nâu be khách chọn từ đầu), Nhà Gái **son** `#A3262B` (màu áo tấc cô dâu); nền sáng, các dải "Ngày vui", "Mừng cưới" là màu nhạt, ảnh bìa ngoài mờ dần sang nền giấy (không phủ tối), lời cảm ơn đặt dưới ảnh cuối thiệp; Noto Serif Display (thay Playfair/Dancing Script; Bodoni Moda bị loại vì không có dấu tiếng Việt) + Be Vietnam Pro; điểm nhấn duy nhất là **con dấu son chữ Song Hỷ** (vẽ SVG bằng hình khối, không cần phông chữ Hán; bộ lọc mực `#seal-ink` trong `index.html`) — chạm để mở thiệp, lặp lại ở ngày cưới, phong bì mừng cưới, chữ ký cuối thiệp. Bỏ hiệu ứng hiện dần từng khối và tab; nút nổi xếp ngang; thêm `favicon.svg`, `meta robots noindex`.
+  - **Kiểm tra (môi trường Claude):** backend 31/31 (24 SQLite + 7 PostgreSQL thật chạy cục bộ bằng gói `embedded-postgres`); Chrome headless giả lập điện thoại 390×844 (2x và 3x), 360×740 và máy tính 1280×800, CDN thay bằng bản cục bộ: không lỗi console (trừ nhạc bị chặn trong môi trường thử), không tràn ngang, gửi lời chúc → hiện ngay, mở QR, xem ảnh lớn, trình duyệt chọn đúng cỡ ảnh. **Chưa** thử trên điện thoại thật/Zalo. **Quy tắc mục 0 vẫn giữ:** bản đầu (Nhà Trai màu chàm, dải nền đậm, nửa dưới ảnh bìa phủ đậm) bị Claude báo là trái quy tắc; chủ dự án chọn "đổi cho tươi hơn" → đã đổi như trên, kiểm tra tương phản (chữ chính ≥ 12:1, chữ phụ/nút/tiêu đề ≥ 4.5:1 ở cả 2 thiệp) và chụp lại.
+  - PDF hướng dẫn gửi ngày 07/12/2026 (nói về `/admin` và 3 link) **đã lỗi thời**; chủ dự án chọn không cần PDF nữa.
   - Các dòng 30/11/2026 bên dưới về RSVP, `/admin`, duyệt lời chúc, mừng cưới tự báo, thiệp chung, `config.js` là **lịch sử**.
 - [x] Frontend: 9 khối nội dung, đủ tính năng; đã tách `index.html` + `css/` + `js/` theo từng khối (xem mục 5).
 - [x] 3 file config mẫu trong `frontend/configs/`; `frontend/config.js` đang dùng = bản thiệp chung.
@@ -68,7 +68,7 @@ D:\thiep-cuoi\
 ├── package.json                     ← lệnh tắt: npm start / dev / test / install:all
 ├── frontend\                        ← TOÀN BỘ giao diện (deploy thư mục này lên hosting tĩnh)
 │   ├── index.html                   ← chỉ còn khung HTML + thẻ link/script
-│   ├── configs\                     ← 2 config: nha-trai (màu chàm) / nha-gai (màu son) = 2 link /nha-trai, /nha-gai
+│   ├── configs\                     ← 2 config: nha-trai (vàng đồng) / nha-gai (son) = 2 link /nha-trai, /nha-gai
 │   ├── images\                      ← ảnh cưới thật, mỗi ảnh nhiều cỡ <mã ảnh>-<bề rộng>.jpg (640–1800 px)
 │   ├── khong-tim-thay.html          ← trang nhắc mở đúng link (/, /ca-hai, link lạ) · favicon.svg (con dấu Song Hỷ)
 │   ├── css\styles.css               ← CSS riêng (animation, modal, form…)
@@ -123,7 +123,7 @@ D:\thiep-cuoi\
 | Tiệc | 1 (`events.groom`) | 1 (`events.bride`); đón khách = khai tiệc thì gộp 1 ô giờ |
 | Đếm ngược | tới giờ đón khách | tới giờ đón khách |
 | Mừng cưới | 1 QR chú rể | 1 QR cô dâu |
-| Màu (07/12/2026) | chàm | son |
+| Màu (07/12/2026) | vàng đồng | son |
 
 ### Sổ lưu bút và `apiEndpoint` (07/12/2026)
 - **Khoá thiệp `site`** = `<type>:<tên-chú-rể>-<tên-cô-dâu>` không dấu (vd. `groom:dinh-ket-minh-nguyet`), tạo bởi `api.siteKey`; dùng cho localStorage (`wedding-card:<site>:wishes`) và cột `site` ở backend → mỗi thiệp một sổ riêng.
