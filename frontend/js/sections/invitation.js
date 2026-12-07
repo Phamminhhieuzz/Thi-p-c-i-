@@ -1,43 +1,36 @@
-/* Khối 2: PHỤ HUYNH & LỜI MỜI */
+/* Khối 2: THƯ MỜI — phụ huynh hai bên, lời báo hỷ, ảnh chú rể & cô dâu, lời mời */
 (function (W) {
   'use strict';
-  var cfg = W.cfg, esc = W.esc, FAMILY_LABEL = W.FAMILY_LABEL, PERSON_LABEL = W.PERSON_LABEL, sectionHead = W.sectionHead;
+  var cfg = W.cfg, esc = W.esc, FAMILY_LABEL = W.FAMILY_LABEL, PERSON_LABEL = W.PERSON_LABEL, imgTag = W.imgTag, SIZES = W.SIZES, sectionTitle = W.sectionTitle;
 
   function renderInvitation(ctx) {
     var inv = cfg.invitation || {};
     var parents = cfg.parents || {};
-    var family = function (k, i) {
+    var portraits = cfg.portraits || {};
+    var family = function (k) {
       var p = parents[k] || {};
-      return '<div class="reveal min-w-0" style="--d:' + (i * 120) + 'ms" data-family="' + k + '">' +
-        '<p class="inline-block border-b border-gold/40 pb-1 text-[12px] font-semibold uppercase tracking-[0.3em] text-gold">' + FAMILY_LABEL[k] + '</p>' +
-        (p.father ? '<p class="text-balance mt-3 font-serif text-[15px] leading-6 text-ink">' + esc(p.father) + '</p>' : '') +
-        (p.mother ? '<p class="text-balance mt-1 font-serif text-[15px] leading-6 text-ink">' + esc(p.mother) + '</p>' : '') +
-        (p.address ? '<p class="mt-2 text-[12.5px] leading-5 text-muted">' + esc(p.address) + '</p>' : '') +
+      return '<div class="family" data-family="' + k + '">' +
+        '<p class="label">' + FAMILY_LABEL[k] + '</p>' +
+        (p.father ? '<p class="family-name">' + esc(p.father) + '</p>' : '') +
+        (p.mother ? '<p class="family-name">' + esc(p.mother) + '</p>' : '') +
+        (p.address ? '<p class="family-addr">' + esc(p.address) + '</p>' : '') +
         '</div>';
     };
     var person = function (k) {
-      var p = cfg[k];
-      return '<div class="reveal min-w-0" data-person="' + k + '">' +
-        '<p class="text-[11px] font-medium uppercase tracking-[0.35em] text-muted">' + PERSON_LABEL[k] + '</p>' +
-        '<p' + (ctx.isBoth ? ' data-fit="couple"' : '') + ' class="mt-1 whitespace-nowrap font-script text-[clamp(34px,10vw,44px)] leading-[1.3] text-gold">' + esc(p.shortName) + '</p>' +
-        (p.fullName ? '<p class="mt-1 text-[13.5px] text-ink/85">' + esc(p.fullName) + '</p>' : '') +
-        (p.role ? '<p class="mt-0.5 text-[12.5px] italic text-muted">' + esc(p.role) + '</p>'
-          // Thiệp chung: bên kia có thứ bậc mà bên này để trống → chừa 1 dòng để 2 tên vẫn thẳng hàng
-          : (ctx.isBoth && (cfg[k === 'groom' ? 'bride' : 'groom'] || {}).role ? '<p class="mt-0.5 text-[12.5px]" aria-hidden="true">&nbsp;</p>' : '')) +
-        '</div>';
+      var p = cfg[k] || {};
+      var ph = portraits[k] || {};
+      return '<figure class="person" data-person="' + k + '">' +
+        (ph.image ? '<div class="ph person-ph">' + imgTag({ src: ph.image, srcset: ph.srcset, sizes: SIZES.portrait, alt: PERSON_LABEL[k] + ' ' + (p.fullName || p.shortName), w: ph.width, h: ph.height }) + '</div>' : '') +
+        '<figcaption><span class="label">' + PERSON_LABEL[k] + '</span>' +
+        '<span class="person-name">' + esc(p.fullName || p.shortName) + '</span>' +
+        (p.role ? '<span class="person-role">' + esc(p.role) + '</span>' : '') +
+        '</figcaption></figure>';
     };
-    var parentsGrid = '<div class="relative grid grid-cols-1 gap-8 min-[360px]:grid-cols-2 min-[360px]:gap-5">' +
-      ctx.type.parentOrder.map(family).join('') +
-      '<span class="pointer-events-none absolute inset-y-3 left-1/2 hidden w-px bg-gold/25 min-[360px]:block" aria-hidden="true"></span></div>';
-    var couple = ctx.isBoth
-      ? '<div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">' + person('groom') + '<span class="font-script text-4xl text-gold/70">&amp;</span>' + person('bride') + '</div>'
-      : '<div class="space-y-2">' + person(ctx.type.nameOrder[0]) + '<p class="reveal font-script text-4xl text-gold/70">&amp;</p>' + person(ctx.type.nameOrder[1]) + '</div>';
-    return '<section id="invitation" class="relative px-6 py-20 text-center">' +
-      sectionHead('Wedding Invitation', 'Thư mời cưới') + parentsGrid +
-      '<div class="reveal mx-auto my-10 max-w-[320px]"><i data-lucide="flower-2" class="mx-auto h-6 w-6 text-gold/70"></i>' +
-      '<p class="text-balance mt-4 text-[12px] font-medium uppercase leading-6 tracking-[0.24em] text-ink/80">' + esc(inv.announcement || '') + '</p></div>' +
-      couple +
-      (inv.message ? '<p class="reveal text-balance mx-auto mt-10 max-w-[340px] text-[14px] leading-7 text-muted">' + esc(inv.message) + '</p>' : '') +
+    return '<section id="invitation" class="sec">' + sectionTitle('Thư mời') +
+      '<div class="families">' + ctx.type.parentOrder.map(family).join('') + '</div>' +
+      (inv.announcement ? '<p class="announce">' + esc(inv.announcement) + '</p>' : '') +
+      '<div class="couple">' + person(ctx.type.nameOrder[0]) + person(ctx.type.nameOrder[1]) + '</div>' +
+      (inv.message ? '<p class="lede">' + esc(inv.message) + '</p>' : '') +
       '</section>';
   }
 

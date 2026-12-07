@@ -1,4 +1,4 @@
-/* Tiện ích dùng chung: DOM, escape HTML, định dạng ngày, icon, khoá cuộn */
+/* Tiện ích dùng chung: DOM, escape HTML, kiểm tra link/ảnh, định dạng ngày, icon, khoá cuộn */
 (function (W) {
   'use strict';
 
@@ -11,15 +11,30 @@
     });
   };
   var pad = function (n) { return String(n).padStart(2, '0'); };
+  /* Link ra ngoài (bản đồ, nhạc, QR): chỉ nhận http(s)://… */
   var safeUrl = function (u) { var s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; };
+  /* Ảnh: nhận http(s)://… hoặc đường dẫn tương đối trong thư mục web (vd "images/3K5A9059-1080.jpg"); chặn mọi "scheme:" khác */
+  var safeSrc = function (u) {
+    var s = String(u || '').trim();
+    if (/^https?:\/\//i.test(s)) return s;
+    return /^(?![a-z][a-z0-9+.-]*:)(?!\/\/)[\w\-./%]+$/i.test(s) ? s : '';
+  };
+  /* srcset dạng "a.jpg 640w, b.jpg 1080w": mọi phần phải hợp lệ, sai một phần → bỏ cả srcset (ảnh vẫn hiện bằng src) */
+  var safeSrcset = function (v) {
+    var parts = String(v || '').split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+    if (!parts.length) return '';
+    var ok = parts.every(function (p) {
+      var m = p.split(/\s+/);
+      return m.length === 2 && safeSrc(m[0]) && /^\d+w$/.test(m[1]);
+    });
+    return ok ? parts.join(', ') : '';
+  };
   var safeHex = function (c) { var s = String(c || '').trim(); return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s) ? s : ''; };
   var slug = function (s) {
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   };
   var WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-  var HEART_PATH = 'M12 20.6s-7.3-4.4-9.4-9C1.2 8.4 3.2 4.8 6.8 4.8c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.6 0 5.6 3.6 4.2 6.8-2.1 4.6-9.4 9-9.4 9z';
-  var heartSvg = function (cls) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="' + cls + '"><path d="' + HEART_PATH + '"/></svg>'; };
 
   function parseYMD(str) {
     var p = String(str || '').split('-').map(Number);
@@ -27,6 +42,8 @@
     return { y: p[0], m: p[1], d: p[2], wd: dt.getDay(),
       valid: /^\d{4}-\d{2}-\d{2}$/.test(String(str)) && dt.getFullYear() === p[0] && dt.getMonth() === p[1] - 1 && dt.getDate() === p[2] };
   }
+  /* "27.12.2026" */
+  function dotDate(str) { var p = parseYMD(str); return pad(p.d) + '.' + pad(p.m) + '.' + p.y; }
   function eventStart(ev) {
     return new Date(ev.date + 'T' + (ev.guestTime || '00:00') + ':00' + ((cfg && cfg.timezone) || '+07:00'));
   }
@@ -58,11 +75,13 @@
   W.esc = esc;
   W.pad = pad;
   W.safeUrl = safeUrl;
+  W.safeSrc = safeSrc;
+  W.safeSrcset = safeSrcset;
   W.safeHex = safeHex;
   W.slug = slug;
   W.WEEKDAYS = WEEKDAYS;
-  W.heartSvg = heartSvg;
   W.parseYMD = parseYMD;
+  W.dotDate = dotDate;
   W.eventStart = eventStart;
   W.iconName = iconName;
   W.refreshIcons = refreshIcons;

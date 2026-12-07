@@ -5,12 +5,12 @@
  *  • Giữ nguyên tên khoá (bên trái dấu hai chấm), chỉ thay giá trị (bên phải).
  *  • Chữ đặt trong dấu "…", nhớ giữ dấu phẩy ở cuối mỗi dòng.
  *  • Ngày viết dạng "YYYY-MM-DD" (năm-tháng-ngày) · Giờ viết dạng "HH:MM" (24 giờ).
- *  • Ảnh/nhạc dùng link https:// công khai (Unsplash, Cloudinary, hosting riêng…).
+ *  • Ảnh để trong thư mục frontend/images (ghi "images/ten-anh.jpg"); nhạc dùng link https:// công khai.
  *  • Sai cấu hình → trang hiện khung đỏ báo lỗi cụ thể (không âm thầm bỏ qua).
  * ========================================================================== */
 window.WEDDING_CONFIG = {
-  // Loại thiệp — quyết định thứ tự tên, vị trí phụ huynh, số tiệc, số mã QR, cách gắn nhóm khách RSVP.
-  // "groom" = Thiệp Nhà Trai (Lễ Thành Hôn) · "bride" = Thiệp Nhà Gái (Lễ Vu Quy) · "both" = Thiệp chung hai họ.
+  // Loại thiệp — quyết định thứ tự tên, vị trí phụ huynh, tiệc và mã QR hiển thị.
+  // "groom" = Thiệp Nhà Trai (Lễ Thành Hôn) · "bride" = Thiệp Nhà Gái (Lễ Vu Quy).
   invitationType: "bride", // Thư mục này là thiệp Nhà Gái → giữ nguyên "bride"
 
   timezone: "+07:00", // Múi giờ nơi tổ chức (Việt Nam là "+07:00") — để đếm ngược đúng cho khách ở nước ngoài
@@ -19,12 +19,15 @@ window.WEDDING_CONFIG = {
   // 1. MÀU SẮC GIAO DIỆN (mã HEX dạng #RRGGBB)
   // ---------------------------------------------------------------------------
   theme: {
-    background: "#FBF6EF", // Nền chính của thiệp (kem sáng)
-    surface: "#FFFFFF",    // Nền các thẻ nội dung (lịch, địa điểm, form…)
-    text: "#3B2D24",       // Màu chữ chính (nâu cà phê đậm)
-    muted: "#76604F",      // Màu chữ phụ, chú thích (nâu be đậm)
-    accent: "#85603F",     // Màu nhấn: nút, icon, tiêu đề chữ ký (nâu caramel)
-    accentSoft: "#F3E8DB", // Màu nhấn nhạt: nền tab, nền ngoài khung thiệp trên máy tính (be nhạt)
+    background: "#FDF7F3", // Nền giấy hồng ngà sáng
+    surface: "#FFFFFF", // Nền ô nhập lời chúc
+    text: "#3A1A1C", // Chữ chính (mực son đậm)
+    muted: "#715052", // Chữ phụ, chú thích
+    accent: "#A3262B", // Màu nhấn: tiêu đề, nút, số đếm ngược (son — màu áo tấc cô dâu)
+    accentSoft: "#F7E4DF", // Nền sáng các dải: ngày vui, lịch trình, mừng cưới
+    deep: "#6B1D21", // Màu đậm phụ (ít dùng)
+    gold: "#C29A5E", // Nhũ vàng: đường kẻ mảnh, viền con dấu
+    seal: "#B32B24", // Son con dấu Song Hỷ
   },
 
   // ---------------------------------------------------------------------------
@@ -37,20 +40,23 @@ window.WEDDING_CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
-  // 3. MÀN HÌNH MỞ THIỆP (lớp phủ đầu tiên, có nút "Mở thiệp")
+  // 3. BÌA NGOÀI — màn hình mở thiệp: khách chạm con dấu Song Hỷ để mở (ảnh do cô dâu chọn)
   // ---------------------------------------------------------------------------
   cover: {
-    image: "https://images.unsplash.com/photo-1710587385535-c406510a1c22?auto=format&fit=crop&w=1080&q=80", // Ảnh nền màn hình mở thiệp (nên dùng ảnh dọc)
+    image: "images/3K5A9059-1080.jpg", // Ảnh bìa ngoài 3K5A9059
+    srcset: "images/3K5A9059-720.jpg 720w, images/3K5A9059-1080.jpg 1080w, images/3K5A9059-1440.jpg 1440w, images/3K5A9059-1800.jpg 1800w", // Các cỡ ảnh để màn hình nào cũng nét (đừng xoá)
+    width: 1080, height: 1619,
     greeting: "Trân trọng kính mời", // Dòng chữ nhỏ phía trên cùng
-    buttonText: "Mở thiệp",          // Chữ trên nút mở thiệp
+    buttonText: "Mở thiệp",          // Chữ dưới con dấu
   },
 
   // ---------------------------------------------------------------------------
-  // 4. HERO — ảnh bìa đầu trang
+  // 4. BÌA TRONG — ảnh tràn màn hình ngay sau khi mở thiệp, tên cặp đôi đặt trên nền tường trắng của ảnh (ảnh do cô dâu chọn)
   // ---------------------------------------------------------------------------
   hero: {
-    image: "https://images.unsplash.com/photo-1622277430358-f4d134452e2e?auto=format&fit=crop&w=1080&q=80", // Ảnh dọc full màn hình (tỉ lệ 2:3 hoặc 9:16 đẹp nhất)
-    subtitle: "Save the date", // Dòng chữ nhỏ ở mép trên ảnh
+    image: "images/3K5A9251-1080.jpg", // Ảnh bìa trong 3K5A9251
+    srcset: "images/3K5A9251-640.jpg 640w, images/3K5A9251-720.jpg 720w, images/3K5A9251-1080.jpg 1080w, images/3K5A9251-1440.jpg 1440w, images/3K5A9251-1600.jpg 1600w, images/3K5A9251-1800.jpg 1800w", // Các cỡ ảnh để màn hình nào cũng nét (đừng xoá)
+    width: 1080, height: 1619,
   },
   ceremonyTitle: "Lễ Vu Quy", // Tên buổi lễ hiển thị ở màn mở thiệp & hero
 
@@ -66,6 +72,14 @@ window.WEDDING_CONFIG = {
     fullName: "Đàm Đình Kết", // Họ tên đầy đủ của chú rể
     shortName: "Đình Kết",    // Tên gọi ngắn — hiển thị dạng chữ ký lớn
     role: "Út nam",           // Thứ bậc trong gia đình: Trưởng nam / Thứ nam / Út nam… (để "" nếu không ghi)
+  },
+
+  // ---------------------------------------------------------------------------
+  // 5b. ẢNH RIÊNG CHÚ RỂ & CÔ DÂU — hiện cạnh tên trong phần Thư mời
+  // ---------------------------------------------------------------------------
+  portraits: {
+    groom: { image: "images/3K5A8944-1080.jpg", srcset: "images/3K5A8944-640.jpg 640w, images/3K5A8944-1080.jpg 1080w", width: 1080, height: 1619 }, // Chú rể 3K5A8944
+    bride: { image: "images/3K5A8690-1080.jpg", srcset: "images/3K5A8690-640.jpg 640w, images/3K5A8690-1080.jpg 1080w", width: 1080, height: 1619 }, // Cô dâu 3K5A8690
   },
 
   // ---------------------------------------------------------------------------
@@ -112,12 +126,11 @@ window.WEDDING_CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
-  // 9. LỊCH TRÌNH BUỔI LỄ — icon là tên icon Lucide (tra tại https://lucide.dev/icons)
-  //    Gợi ý: house, users, wine, utensils, camera, heart, heart-handshake, gem, music, party-popper, cake
+  // 9. LỊCH TRÌNH BUỔI LỄ — các mốc theo thứ tự thời gian
   // ---------------------------------------------------------------------------
   timeline: [
-    { day: "27.12", time: "16:00", title: "Đón khách & khai tiệc", description: "Đón tiếp quý khách tại tư gia Nhà Gái", icon: "wine" },        // Mốc 1
-    { day: "28.12", time: "11:30", title: "Lễ Vu Quy", description: "Lễ chính thức · Tức ngày 20 tháng 11 năm Bính Ngọ", icon: "heart-handshake" },              // Mốc 2
+    { day: "27.12", time: "16:00", title: "Đón khách & khai tiệc", description: "Đón tiếp quý khách tại tư gia Nhà Gái" },        // Mốc 1
+    { day: "28.12", time: "11:30", title: "Lễ Vu Quy", description: "Lễ chính thức · Tức ngày 20 tháng 11 năm Bính Ngọ" },              // Mốc 2
   ],
 
   // ---------------------------------------------------------------------------
@@ -134,35 +147,34 @@ window.WEDDING_CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
-  // 11. ALBUM ẢNH CƯỚI — nên 8–10 ảnh; lưới 2 cột so le, bấm ảnh để phóng to
-  //     (ảnh mẫu từ Unsplash — thay bằng ảnh của khách)
+  // 11. ALBUM ẢNH CƯỚI — 10 ảnh theo đúng thứ tự cô dâu chọn; ảnh ngang tự thành 1 hàng ngang; chạm ảnh để xem lớn
   // ---------------------------------------------------------------------------
   gallery: [
-    { src: "https://images.unsplash.com/photo-1646325311277-0c35409fdd57?auto=format&fit=crop&w=900&q=80", alt: "Nụ hôn bên hồ" },            // Ảnh 1
-    { src: "https://images.unsplash.com/photo-1710587385535-c406510a1c22?auto=format&fit=crop&w=900&q=80", alt: "Khoảnh khắc bên cầu thang hoa" }, // Ảnh 2
-    { src: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=900&q=80", alt: "Nhẫn cưới và hoa cầm tay" }, // Ảnh 3
-    { src: "https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=900&q=80", alt: "Cô dâu chú rể bên bờ biển" }, // Ảnh 4
-    { src: "https://images.unsplash.com/photo-1525258946800-98cfd641d0de?auto=format&fit=crop&w=900&q=80", alt: "Bó hoa cưới" },             // Ảnh 5
-    { src: "https://images.unsplash.com/photo-1604017011826-d3b4c23f8914?auto=format&fit=crop&w=900&q=80", alt: "Hoàng hôn trên đồi" },     // Ảnh 6
-    { src: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=900&q=80", alt: "Niềm vui ngày cưới" },     // Ảnh 7
-    { src: "https://images.unsplash.com/photo-1622277430358-f4d134452e2e?auto=format&fit=crop&w=900&q=80", alt: "Cô dâu bên khung cửa" },   // Ảnh 8
-    { src: "https://images.unsplash.com/photo-1606216794074-735e91aa2c92?auto=format&fit=crop&w=900&q=80", alt: "Dạo bước dưới tán cọ" },   // Ảnh 9
-    { src: "https://images.unsplash.com/photo-1519741196428-6a2175fa2557?auto=format&fit=crop&w=900&q=80", alt: "Sau tấm voan cưới" },      // Ảnh 10
+    { src: "images/3K5A9104-1080.jpg", srcset: "images/3K5A9104-640.jpg 640w, images/3K5A9104-1080.jpg 1080w, images/3K5A9104-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu chú rể bên bàn tiệc trong vườn" }, // Ảnh 1 — 3K5A9104
+    { src: "images/3K5A9139-1080.jpg", srcset: "images/3K5A9139-640.jpg 640w, images/3K5A9139-1080.jpg 1080w, images/3K5A9139-1600.jpg 1600w", width: 1080, height: 720, alt: "Chú rể nắm tay cô dâu bên bàn tiệc ngoài trời" }, // Ảnh 2 — 3K5A9139
+    { src: "images/3K5A9251-1080.jpg", srcset: "images/3K5A9251-640.jpg 640w, images/3K5A9251-720.jpg 720w, images/3K5A9251-1080.jpg 1080w, images/3K5A9251-1440.jpg 1440w, images/3K5A9251-1600.jpg 1600w, images/3K5A9251-1800.jpg 1800w", width: 1080, height: 1619, alt: "Cô dâu chú rể giữa hai bình hoa khô" }, // Ảnh 3 — 3K5A9251
+    { src: "images/3K5A9264-1080.jpg", srcset: "images/3K5A9264-640.jpg 640w, images/3K5A9264-1080.jpg 1080w, images/3K5A9264-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu chú rể cười tươi bên hoa khô" }, // Ảnh 4 — 3K5A9264
+    { src: "images/3K5A9416-1080.jpg", srcset: "images/3K5A9416-640.jpg 640w, images/3K5A9416-1080.jpg 1080w, images/3K5A9416-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu chú rể trong áo tấc truyền thống" }, // Ảnh 5 — 3K5A9416
+    { src: "images/3K5A8773-1080.jpg", srcset: "images/3K5A8773-640.jpg 640w, images/3K5A8773-1080.jpg 1080w, images/3K5A8773-1600.jpg 1600w", width: 1080, height: 1619, alt: "Chú rể và cô dâu tựa vai nhau" }, // Ảnh 6 — 3K5A8773
+    { src: "images/3K5A8963-1080.jpg", srcset: "images/3K5A8963-640.jpg 640w, images/3K5A8963-1080.jpg 1080w, images/3K5A8963-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu chú rể khoác tay trên nền xám" }, // Ảnh 7 — 3K5A8963
+    { src: "images/3K5A9045-1080.jpg", srcset: "images/3K5A9045-640.jpg 640w, images/3K5A9045-1080.jpg 1080w, images/3K5A9045-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu chú rể vẫy tay chào" }, // Ảnh 8 — 3K5A9045
+    { src: "images/3K5A9515-1080.jpg", srcset: "images/3K5A9515-640.jpg 640w, images/3K5A9515-1080.jpg 1080w, images/3K5A9515-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu chú rể mặc áo tấc bên bàn trà" }, // Ảnh 9 — 3K5A9515
+    { src: "images/3K5A9233-1080.jpg", srcset: "images/3K5A9233-640.jpg 640w, images/3K5A9233-1080.jpg 1080w, images/3K5A9233-1600.jpg 1600w", width: 1080, height: 1619, alt: "Cô dâu với tà voan dài trong vườn" }, // Ảnh 10 — 3K5A9233
   ],
 
   // ---------------------------------------------------------------------------
-  // 12. XÁC NHẬN THAM DỰ (RSVP) & SỔ LƯU BÚT
-  //     Thiệp Nhà Gái: form KHÔNG hỏi khách thuộc bên nào — tự gắn ngầm side: "Nhà Gái" khi gửi.
+  // 12. SỔ LƯU BÚT — khách gửi lời chúc, hiện ngay (không cần duyệt). Mỗi thiệp có sổ riêng.
+  //     Câu đối & câu chúc truyền thống bên dưới chỉ là hoạ tiết trang trí, không hiện như lời của khách.
   // ---------------------------------------------------------------------------
-  rsvp: {
-    deadline: "Vui lòng phản hồi trước ngày 20/12/2026", // Dòng nhắc hạn phản hồi (để "" nếu không cần)
-    maxGuests: 5,                                        // Số người tối đa khách được chọn đi cùng (1–20)
+  guestbook: {
+    couplet: ["Trăm năm tình viên mãn", "Bạc đầu nghĩa phu thê"], // Câu đối 2 vế (để [] nếu không dùng)
+    blessings: ["Bách niên giai lão", "Sắt son trọn đời", "Thuận vợ thuận chồng, tát biển Đông cũng cạn"], // Câu chúc truyền thống
   },
 
-  // Địa chỉ API của backend nhận RSVP + lời chúc. Để "" = chế độ demo: chỉ lưu trong trình duyệt của khách.
+  // Địa chỉ API của backend nhận lời chúc. Để "" = chế độ demo: chỉ lưu trong trình duyệt của khách.
   //  • Chạy qua backend (npm start → mở http://localhost:3000): điền "/api"
   //  • Backend ở máy chủ / tên miền khác: điền link đầy đủ, vd "https://api.ten-mien.com/api"
-  //  • Gửi RSVP: POST {apiEndpoint}/rsvps (JSON) · Đọc lời chúc: GET {apiEndpoint}/wishes?site=…
+  //  • Gửi lời chúc: POST {apiEndpoint}/wishes (JSON) · Đọc lời chúc: GET {apiEndpoint}/wishes?site=…
   //  • Mở thiệp bằng double-click (file://) mà điền "/api" → tự quay về chế độ demo, không báo lỗi.
   apiEndpoint: "",
 
@@ -183,11 +195,13 @@ window.WEDDING_CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
-  // 14. FOOTER — ảnh kết thúc & lời cảm ơn
+  // 14. LỜI CẢM ƠN — ảnh cuối thiệp (ảnh áo tấc vẫy tay) & lời cảm ơn
   // ---------------------------------------------------------------------------
   footer: {
-    image: "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=1080&q=80", // Ảnh nền cuối trang
-    title: "Thank you", // Tiêu đề chữ ký
+    image: "images/3K5A9536-1080.jpg", // Ảnh cuối thiệp 3K5A9536
+    srcset: "images/3K5A9536-720.jpg 720w, images/3K5A9536-1080.jpg 1080w, images/3K5A9536-1440.jpg 1440w", // Các cỡ ảnh để màn hình nào cũng nét (đừng xoá)
+    width: 1080, height: 1619,
+    title: "Trân trọng cảm ơn", // Tiêu đề lời cảm ơn
     message: "Cảm ơn quý khách đã dành thời gian xem thiệp. Sự hiện diện và lời chúc của quý khách là món quà ý nghĩa nhất đối với gia đình chúng tôi.", // Lời cảm ơn
   },
 

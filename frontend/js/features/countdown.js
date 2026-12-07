@@ -1,24 +1,20 @@
-/* Đếm ngược tới ngày cưới */
+/* Đếm ngược tới giờ đón khách của tiệc */
 (function (W) {
   'use strict';
-  var $ = W.$, eventStart = W.eventStart, EVENT_TAB = W.EVENT_TAB, pad = W.pad;
+  var $ = W.$, eventStart = W.eventStart, pad = W.pad;
 
   function initCountdown(ctx) {
-    var targets = ctx.events.map(function (ev) { return { ev: ev, t: eventStart(ev).getTime() }; })
-      .sort(function (a, b) { return a.t - b.t; });
+    var target = eventStart(ctx.event).getTime();
     var label = $('#cd-label'), done = $('#cd-done'), box = $('#countdown');
     var cells = { d: $('[data-cd="d"]'), h: $('[data-cd="h"]'), m: $('[data-cd="m"]'), s: $('[data-cd="s"]') };
     var timer;
     function tick() {
-      var now = Date.now();
-      var next = targets.filter(function (x) { return x.t > now; })[0];
-      if (!next) {
+      var diff = Math.floor((target - Date.now()) / 1000);
+      if (diff <= 0) {
         box.hidden = true; label.hidden = true; done.hidden = false;
-        done.textContent = 'Hôn lễ đã diễn ra — cảm ơn bạn đã luôn bên chúng mình!';
+        done.textContent = 'Cảm ơn bạn đã cùng chúng mình đi qua ngày vui.';
         clearInterval(timer); return;
       }
-      if (ctx.isBoth) label.textContent = 'Đếm ngược tới ' + EVENT_TAB[next.ev.key];
-      var diff = Math.floor((next.t - now) / 1000);
       cells.d.textContent = pad(Math.floor(diff / 86400));
       cells.h.textContent = pad(Math.floor(diff % 86400 / 3600));
       cells.m.textContent = pad(Math.floor(diff % 3600 / 60));

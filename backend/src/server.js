@@ -20,9 +20,8 @@ async function main() {
     console.log(`  API:       http://${shown}:${config.port}/api/health`);
     console.log(`  Dữ liệu:   ${storage.kind === 'postgres' ? 'PostgreSQL → ' : 'SQLite → '}${storage.where}`);
     console.log(`  Frontend:  ${config.frontendDir}${fs.existsSync(config.frontendDir) ? '' : '  (KHÔNG TÌM THẤY — kiểm tra FRONTEND_DIR)'}`);
-    console.log(`  Quản trị:  ${config.adminKey ? 'bật (/api/admin, cần ADMIN_KEY)' : 'tắt (chưa đặt ADMIN_KEY)'}`);
     if (storage.kind === 'sqlite' && (process.env.RENDER || config.env === 'production')) {
-      console.warn('  ⚠ CẢNH BÁO: đang lưu bằng SQLite trên máy chủ — dữ liệu RSVP sẽ MẤT khi deploy lại/khởi động lại. Đặt DATABASE_URL (PostgreSQL) để lưu bền.');
+      console.warn('  ⚠ CẢNH BÁO: đang lưu bằng SQLite trên máy chủ — lời chúc sẽ MẤT khi deploy lại/khởi động lại. Đặt DATABASE_URL (PostgreSQL) để lưu bền.');
     }
   });
 

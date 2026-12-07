@@ -1,5 +1,5 @@
 'use strict';
-/** Mở SQLite và tự nâng cấp schema (PRAGMA user_version). Thêm thay đổi schema = thêm 1 phần tử vào MIGRATIONS. */
+/** Mở SQLite và tự nâng cấp schema (PRAGMA user_version). Thêm thay đổi schema = thêm 1 phần tử vào MIGRATIONS (không sửa/xoá bản cũ). */
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite'); // SQLite có sẵn trong Node ≥ 22.13 — không cần cài/biên dịch thêm gì
@@ -34,6 +34,17 @@ const MIGRATIONS = [
      created_at TEXT    NOT NULL
    );
    CREATE INDEX idx_gifts_site_created ON gifts (site, created_at DESC);`,
+  /* v4 (12/2026): thiệp chỉ còn sổ lưu bút — lời chúc lưu ở bảng riêng, hiện ngay không cần duyệt.
+     Bảng rsvps và gifts (v1–v3) giữ nguyên dữ liệu cũ nhưng không còn được dùng. hidden = 1 để gỡ một lời chúc. */
+  `CREATE TABLE wishes (
+     id         INTEGER PRIMARY KEY AUTOINCREMENT,
+     site       TEXT    NOT NULL,
+     name       TEXT    NOT NULL CHECK (name <> ''),
+     message    TEXT    NOT NULL CHECK (message <> ''),
+     hidden     INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
+     created_at TEXT    NOT NULL
+   );
+   CREATE INDEX idx_wishes_site_created ON wishes (site, created_at DESC);`,
 ];
 
 function migrate(db) {

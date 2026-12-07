@@ -35,6 +35,17 @@ const MIGRATIONS = [
      created_at TIMESTAMPTZ NOT NULL
    );
    CREATE INDEX idx_gifts_site_created ON gifts (site, created_at DESC);`,
+  /* v4 (12/2026): thiệp chỉ còn sổ lưu bút — lời chúc lưu ở bảng riêng, hiện ngay không cần duyệt.
+     Bảng rsvps và gifts (v1–v3) giữ nguyên dữ liệu cũ nhưng không còn được dùng. hidden = TRUE để gỡ một lời chúc. */
+  `CREATE TABLE wishes (
+     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+     site       TEXT        NOT NULL,
+     name       TEXT        NOT NULL CHECK (name <> ''),
+     message    TEXT        NOT NULL CHECK (message <> ''),
+     hidden     BOOLEAN     NOT NULL DEFAULT FALSE,
+     created_at TIMESTAMPTZ NOT NULL
+   );
+   CREATE INDEX idx_wishes_site_created ON wishes (site, created_at DESC);`,
 ];
 const MIGRATION_LOCK = 727301; // khoá tư vấn: 2 bản server khởi động cùng lúc không chạy migration chồng nhau
 
