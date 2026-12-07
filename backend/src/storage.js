@@ -8,14 +8,14 @@
 async function createStorage(config) {
   if (config.databaseUrl) {
     const { openPostgres } = require('./pgdb');
-    const { createPgRsvpRepository } = require('./repositories/pgRsvpRepository');
+    const { createPgWishRepository } = require('./repositories/pgWishRepository');
     const pg = await openPostgres(config);
-    return { kind: 'postgres', where: pg.where, repo: createPgRsvpRepository(pg.pool), close: () => pg.close() };
+    return { kind: 'postgres', where: pg.where, repo: createPgWishRepository(pg.pool), close: () => pg.close() };
   }
   const { openDatabase } = require('./db'); // chỉ nạp khi cần → chạy Postgres không in cảnh báo "SQLite is an experimental feature"
-  const { createRsvpRepository } = require('./repositories/rsvpRepository');
+  const { createWishRepository } = require('./repositories/wishRepository');
   const db = openDatabase(config.dbPath);
-  return { kind: 'sqlite', where: config.dbPath, repo: createRsvpRepository(db), close: async () => db.close() };
+  return { kind: 'sqlite', where: config.dbPath, repo: createWishRepository(db), close: async () => db.close() };
 }
 
 module.exports = { createStorage };

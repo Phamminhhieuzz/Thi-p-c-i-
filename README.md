@@ -1,52 +1,47 @@
 # Thiệp cưới online
 
-Thiệp cưới mobile-first (Nhà Trai · Nhà Gái · Chung hai họ), gồm hai phần tách riêng:
+Thiệp cưới mobile-first gồm 2 thiệp: Nhà Trai (màu chàm) và Nhà Gái (màu son). Dự án có hai phần tách riêng:
 
 ```
 thiep-cuoi/
-├── frontend/   ← giao diện thiệp (HTML/CSS/JS thuần, không cần build)
-├── backend/    ← API nhận RSVP + lời chúc (Node.js, Express, PostgreSQL hoặc SQLite)
+├── frontend/   ← giao diện thiệp (HTML/CSS/JS thuần, không cần build); ảnh cưới trong frontend/images/
+├── backend/    ← API sổ lưu bút (Node.js, Express, PostgreSQL hoặc SQLite)
 ├── CLAUDE.md   ← ghi nhớ dự án cho Claude
 └── package.json (lệnh tắt ở thư mục gốc)
 ```
 
 ## Chạy nhanh
 
-**Chỉ xem giao diện** (không cần cài gì): mở `frontend/index.html` bằng Chrome, hoặc chuột phải → *Open with Live Server* trong VS Code. RSVP và lời chúc lúc này chỉ lưu trong trình duyệt của người gửi (chế độ demo).
+**Chỉ xem giao diện** (không cần cài gì): mở `frontend/index.html?t=nha-trai` (hoặc `?t=nha-gai`) bằng Chrome, hoặc dùng *Open with Live Server* trong VS Code. Lời chúc lúc này chỉ lưu trong trình duyệt của người gửi (chế độ demo).
 
 **Chạy đủ cả backend** (cần Node.js ≥ 22.13):
 
 ```bash
 npm run install:all        # lần đầu: cài thư viện cho backend
-npm start                  # mở http://localhost:3000
+npm start                  # mở http://localhost:3000/nha-trai
 ```
 
-Muốn RSVP thật sự được lưu vào cơ sở dữ liệu, mở `frontend/config.js`, đổi `apiEndpoint: ""` thành `apiEndpoint: "/api"`.
+Muốn lời chúc thật sự được lưu vào cơ sở dữ liệu khi chạy trên máy, mở `frontend/configs/nha-trai.config.js` (và `nha-gai.config.js`), đổi `apiEndpoint: ""` thành `apiEndpoint: "/api"`. Bản deploy trên Render tự đổi bước này khi build.
 
-Xem danh sách khách đã xác nhận: đặt `ADMIN_KEY` trong `backend/.env` (chép từ `backend/.env.example`), rồi mở `http://localhost:3000/api/admin/rsvps?format=csv` kèm header `X-Admin-Key`. Chi tiết ở `backend/README.md`.
-
-## 1 website, 3 link
-
-Cùng một website nhưng mỗi bên nhận một link riêng:
+## 1 website, 2 link
 
 | Gửi cho | Link |
 | --- | --- |
 | Khách Nhà Trai | `/nha-trai` |
 | Khách Nhà Gái | `/nha-gai` |
-| Bạn bè, khách cả hai bên | `/` hoặc `/ca-hai` |
 
-Ba đường dẫn đẹp này do backend phục vụ (`npm start` hoặc bản deploy). Mở thẳng `frontend/index.html` hoặc dùng server tĩnh (như Live Server) thì không có các đường dẫn này, hãy dùng kiểu cũ `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`. Kiểu cũ vẫn chạy ở mọi nơi nên link đã gửi không hỏng (nếu một link có cả hai thì `?t=` được ưu tiên).
+Hai đường dẫn đẹp này do backend phục vụ (`npm start` hoặc bản deploy). Kiểu cũ `/?t=nha-trai`, `/?t=nha-gai` vẫn chạy và được chuyển về link đẹp. Địa chỉ gốc `/`, link thiệp chung cũ `/ca-hai` và mọi đường dẫn lạ hiện trang nhắc khách mở đúng link được gửi.
 
-Mỗi link đọc file tương ứng trong `frontend/configs/`; link gốc `/` đọc `frontend/config.js`. Dữ liệu RSVP và lời chúc của mỗi link được lưu tách nhau.
+Mỗi link đọc file tương ứng trong `frontend/configs/` và có sổ lưu bút riêng. Lời chúc khách gửi hiện ngay, không cần duyệt (không còn trang quản trị).
 
 ## Làm thiệp cho khách mới
 
-1. Chép file mẫu trong `frontend/configs/` (`nha-trai`, `nha-gai`, `ca-hai`) đè lên `frontend/config.js`.
-2. Sửa `frontend/config.js`: tên, phụ huynh, ngày, địa điểm, ảnh, nhạc, số tài khoản.
+1. Sửa 2 file trong `frontend/configs/`: tên, phụ huynh, ngày, địa điểm, màu (`theme`), ảnh, nhạc, số tài khoản.
+2. Ảnh để trong `frontend/images/`, mỗi ảnh xuất nhiều cỡ (vd. 640, 1080, 1600 px) và khai báo trong `srcset` để màn hình nào cũng nét.
 3. Mở xem trên trình duyệt; config sai thì trang hiện khung đỏ ghi rõ lỗi.
 
 ## Kiểm thử
 
 ```bash
-npm test                   # 11 test API của backend
+npm test                   # test API + lưu trữ của backend (SQLite; PostgreSQL chạy khi đặt TEST_DATABASE_URL)
 ```

@@ -8,11 +8,11 @@ services:
     name: ket-nguyet-2812
     runtime: node
     plan: free
-    # Cài thư viện backend, rồi bật lưu RSVP thật cho bản deploy (apiEndpoint "/api") ở config.js VÀ cả 3 file trong configs/
-    # (1 website, 3 link ?t=...), mà không đổi file trong repo (giữ "" để mở bằng double-click / Live Server vẫn chạy chế độ demo).
+    # Cài thư viện backend, rồi bật lưu lời chúc thật cho bản deploy (apiEndpoint "/api") ở cả 2 file trong configs/
+    # (1 website, 2 link /nha-trai, /nha-gai), mà không đổi file trong repo (giữ "" để mở bằng double-click / Live Server vẫn chạy chế độ demo).
     # Bước cuối: nếu còn file nào chưa có "/api" thì build FAIL (không deploy ngầm bản sai).
     buildCommand: |-
-      npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/config.js frontend/configs/*.config.js && test -z "$(grep -L 'apiEndpoint: "/api",' frontend/config.js frontend/configs/*.config.js)"
+      npm run install:all && sed -i 's|apiEndpoint: "",|apiEndpoint: "/api",|' frontend/configs/*.config.js && test -z "$(grep -L 'apiEndpoint: "/api",' frontend/configs/*.config.js)"
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -22,9 +22,7 @@ services:
         value: 0.0.0.0
       - key: TRUST_PROXY        # Render đứng sau 1 proxy → giới hạn tốc độ theo đúng IP khách
         value: "1"
-      - key: ADMIN_KEY          # Render tự sinh; xem trong Dashboard → Environment để gọi /api/admin/*
-        generateValue: true
-      # Link kết nối PostgreSQL (Neon / Supabase…) để RSVP KHÔNG mất khi deploy lại. Chứa mật khẩu nên KHÔNG ghi vào file này:
+      # Link kết nối PostgreSQL (Neon / Supabase…) để lời chúc KHÔNG mất khi deploy lại. Chứa mật khẩu nên KHÔNG ghi vào file này:
       # sync:false = Render hỏi giá trị khi tạo Blueprint (hoặc dán sau ở Dashboard → Environment). Thiếu biến này server vẫn chạy
       # nhưng lưu bằng SQLite tạm trên máy chủ và in cảnh báo (xem /api/health: "storage").
       - key: DATABASE_URL

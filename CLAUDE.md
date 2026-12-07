@@ -5,7 +5,7 @@
 > • Với Claude app: kết nối thư mục `thiep-cuoi` rồi nói "đọc CLAUDE.md và làm tiếp".
 > • Không cần deploy file này lên hosting.
 
-**Cập nhật lần cuối:** 30/11/2026
+**Cập nhật lần cuối:** 07/12/2026
 
 ---
 
@@ -27,12 +27,20 @@ Bộ template thiệp cưới online (mobile-first, thanh lịch, tối giản �
 |---|---|---|
 | Thiệp Nhà Trai | `groom` | Lễ Thành Hôn |
 | Thiệp Nhà Gái | `bride` | Lễ Vu Quy |
-| Thiệp chung hai họ | `both` | Lễ Thành Hôn & Lễ Vu Quy |
+| ~~Thiệp chung hai họ~~ — **đã bỏ 07/12/2026** (khách chỉ cần 2 link) | ~~`both`~~ | — |
 
-Dự án tách hai phần: **frontend** (giao diện, chạy được không cần server) và **backend** (Node.js + Express, lưu bằng PostgreSQL khi có `DATABASE_URL` hoặc SQLite khi chạy local; nhận RSVP và lời chúc).
+Dự án tách hai phần: **frontend** (giao diện, chạy được không cần server) và **backend** (Node.js + Express, lưu bằng PostgreSQL khi có `DATABASE_URL` hoặc SQLite khi chạy local; nhận lời chúc của sổ lưu bút — từ 07/12/2026 không còn RSVP, mừng cưới tự báo hay trang quản trị).
 
 ## 2. Trạng thái hiện tại
 
+- [ ] **(07/12/2026) Thiết kế lại "Chàm & Son" + ảnh cưới thật — CHƯA merge/deploy, chờ chủ dự án duyệt ảnh chụp màn hình.** Nhánh `feat/thiet-ke-moi-anh-that`. Theo yêu cầu chủ dự án và cô dâu:
+  - Chỉ còn **2 link** `/nha-trai`, `/nha-gai`. **Đã bỏ:** link thiệp chung `/ca-hai` (cùng `frontend/config.js`, `configs/ca-hai.config.js`, loại `both`), **trang quản trị** `/admin` và toàn bộ `/api/admin/*`, `ADMIN_KEY`, phần xác nhận tham dự (đi/không đi, số người) và nút "Tôi đã chuyển khoản" (`/api/rsvps`, `/api/gifts`). Trang gốc `/`, `/ca-hai`, `/admin/`, đường dẫn lạ → `khong-tim-thay.html` (404, nhắc mở đúng link, không có link sang thiệp nào); `/?t=nha-trai` kiểu cũ → 301 về link đẹp.
+  - **Sổ lưu bút:** form chỉ còn họ tên + lời chúc, **hiện ngay không cần duyệt** (chủ dự án: link gửi riêng, không đăng Facebook nên không lo bị phá). Bảng mới `wishes` (migration v4: `id, site, name, message, hidden, created_at`); `POST /api/wishes`, `GET /api/wishes?site=`. Gỡ 1 lời chúc: `UPDATE wishes SET hidden = true WHERE id = …` trong SQL Editor của Neon (không xoá). Bảng `rsvps`, `gifts` cũ **giữ nguyên dữ liệu** nhưng không còn dùng → lời chúc thử cũ và dòng TEST không còn hiện ở đâu. Câu đối + câu chúc truyền thống (chủ dự án chọn) chỉ là hoạ tiết, không ghi như lời khách; Claude không ký lời chúc bằng tên bịa.
+  - **Ảnh thật** (Drive → máy chủ dự án `E:\nguyệt kết-20261207T145022Z-1-001\nguyệt kết`, 30 ảnh gốc ~45MP sRGB): theo cô dâu — bìa ngoài `3K5A9059`, bìa trong `3K5A9251`, album 10 ảnh đúng thứ tự (9104, 9139, 9251, 9264, 9416, 8773, 8963, 9045, 9515, 9233); Claude tự chọn (chủ dự án cho "tùy"): chân dung chú rể `8944`, cô dâu `8690`, ảnh cuối thiệp `9536`. Xuất JPEG q85, 4:4:4, progressive, làm nét nhẹ sau khi thu nhỏ, bỏ EXIF, giữ sRGB; mỗi ảnh 2–6 cỡ (640–1800 px, tổng 13,2 MB) trong `frontend/images/`; mọi `<img>` có `srcset` + `sizes` theo kích thước hiển thị thật (bìa dùng `67vh` vì ảnh 2:3 phủ màn hình cao) → điện thoại 3x nhận bản 1600–1800 px ("siêu nét, không vỡ ảnh" theo yêu cầu).
+  - **Giao diện** (theo skill thiết kế): mỗi thiệp mang màu áo tấc trong bộ ảnh truyền thống — Nhà Trai chàm `#2C3D78`, Nhà Gái son `#A1262B`; nền giấy ngà; Noto Serif Display (thay Playfair/Dancing Script; Bodoni Moda bị loại vì không có dấu tiếng Việt) + Be Vietnam Pro; điểm nhấn duy nhất là **con dấu son chữ Song Hỷ** (vẽ SVG bằng hình khối, không cần phông chữ Hán; bộ lọc mực `#seal-ink` trong `index.html`) — chạm để mở thiệp, lặp lại ở ngày cưới, phong bì mừng cưới, chữ ký cuối thiệp. Bỏ hiệu ứng hiện dần từng khối và tab; nút nổi xếp ngang; thêm `favicon.svg`, `meta robots noindex`.
+  - **Kiểm tra (môi trường Claude):** backend 31/31 (24 SQLite + 7 PostgreSQL thật chạy cục bộ bằng gói `embedded-postgres`); Chrome headless giả lập điện thoại 390×844 (2x và 3x), 360×740 và máy tính 1280×800, CDN thay bằng bản cục bộ: không lỗi console (trừ nhạc bị chặn trong môi trường thử), không tràn ngang, gửi lời chúc → hiện ngay, mở QR, xem ảnh lớn, trình duyệt chọn đúng cỡ ảnh. **Chưa** thử trên điện thoại thật/Zalo. **Xung đột với quy tắc mục 0** ("tông màu tươi tắn, màu nhấn ấm, không phủ lớp đen dày"): thiệp Nhà Trai màu chàm (lạnh), có dải nền đậm và lớp phủ đậm ở nửa dưới ảnh bìa ngoài → đã hỏi chủ dự án, chưa có trả lời lúc ghi dòng này.
+  - PDF hướng dẫn gửi ngày 07/12/2026 (nói về `/admin` và 3 link) **đã lỗi thời**; làm lại bản ngắn nếu chủ dự án cần.
+  - Các dòng 30/11/2026 bên dưới về RSVP, `/admin`, duyệt lời chúc, mừng cưới tự báo, thiệp chung, `config.js` là **lịch sử**.
 - [x] Frontend: 9 khối nội dung, đủ tính năng; đã tách `index.html` + `css/` + `js/` theo từng khối (xem mục 5).
 - [x] 3 file config mẫu trong `frontend/configs/`; `frontend/config.js` đang dùng = bản thiệp chung.
 - [x] Backend: API `health`, `wishes`, `rsvps`, `admin/rsvps` (JSON/CSV), `admin/summary`; kiểm tra dữ liệu, giới hạn tốc độ, CORS tuỳ chọn.
@@ -48,7 +56,7 @@ Dự án tách hai phần: **frontend** (giao diện, chạy được không c�
 - [x] 1 website, 3 link: `/?t=nha-trai`, `/?t=nha-gai`, `/?t=ca-hai`, link gốc `/` = thiệp chung (`config.js`). **Link đẹp (30/11/2026):** thêm `/nha-trai`, `/nha-gai`, `/ca-hai` (backend trả `index.html`, trang tự chọn config theo đường dẫn; `?t=` hợp lệ vẫn được ưu tiên nên link cũ không hỏng; `/NHA-GAI` hoặc `/nha-trai/` → 301 về dạng chuẩn). Code + test xong ở nhánh làm việc (backend 47/47, e2e-links 102/102, e2e 21/21, e2e-admin 75/75 SQLite và 76/76 PostgreSQL, frontend 189/189, môi trường Claude); **đã merge (PR #12) và chạy trên https://ket-nguyet-2812.onrender.com**: 30/11/2026 mở cả 3 link trong trình duyệt → đúng loại thiệp (`groom`/`bride`/`both`), `apiEndpoint` là `/api`, không tài nguyên cùng máy chủ nào bị 4xx/5xx; `/nha-trai/` → 301 về `/nha-trai`. **Chưa thử trên Zalo/điện thoại thật**. Phần còn lại của dòng này nói về bản `?t=` ban đầu: Đã test 35/35 (`e2e_links.py`, trong môi trường Claude), đã push (commit `736f5c0`) và deploy; đã mở thử 3 link trên Render bằng Chrome thật: đúng loại thiệp, đủ 9 khối, `apiEndpoint` = `/api`. **Chưa** gửi thử RSVP thật trên Render.
 - [x] Đã deploy và kiểm tra trên Render (30/11/2026): tông màu hồng đào, ảnh mở thiệp màu, "Hộp mừng cưới" + dòng cảm ơn, cache `no-cache` cho html/config. Còn lại xem mục 9.
 - [x] (30/11/2026) Đã điền thông tin THẬT của khách đầu tiên (chú rể Đàm Đình Kết, cô dâu Sái Minh Nguyệt) vào `config.js` + 3 file `configs/`: tên, phụ huynh, địa chỉ, 2 tiệc 27/12/2026, lễ chính 28/12 lúc 11:30, 2 tài khoản mừng cưới (mã BIN + số tài khoản đã đối chiếu bằng cách giải mã 2 ảnh QR khách gửi), hạn RSVP 20/12/2026, tông nâu be. Test chạy lại: frontend 164/164, backend 12/12, e2e 15/15, e2e-links 35/35 (trong môi trường Claude). Đã giao sang `D:`; **chưa** commit/push/deploy.
-- [ ] Còn thiếu từ khách: ảnh (link Google Drive), thứ bậc cô dâu, giờ đón khách Nhà Gái, xác nhận chữ "Vệ Sơn Đông" trong địa chỉ tiệc Nhà Trai, tính năng gửi email danh sách khách (hệ thống chưa có). Chi tiết ở mục 9, việc 11.
+- [ ] Còn thiếu từ khách (ảnh đã nhận 07/12/2026): thứ bậc cô dâu, giờ đón khách Nhà Gái, xác nhận chữ "Vệ Sơn Đông" trong địa chỉ tiệc Nhà Trai, tính năng gửi email danh sách khách (hệ thống chưa có). Chi tiết ở mục 9, việc 11.
 - [x] (30/11/2026) Đã merge PR #3 (dữ liệu thật Kết & Nguyệt). Làm tiếp: (a) mũi tên ô chọn theo màu nhấn của theme — `theme.js` dựng biến `--select-arrow`, `styles.css` dùng `var(--select-arrow, …hồng dự phòng)`; (b) **hiệu ứng tự trôi** (`js/features/autoscroll.js` + nút ⏸/▶ trong cụm nút nổi + khối `autoScroll` ở mục 15 của config). Test: frontend 186/186 (thêm 22 bước tự trôi), backend 12/12, e2e 15/15, e2e-links 35/35 (môi trường Claude). Đã merge PR #4 (30/11/2026 12:05) và deploy; kiểm tra bản live bằng Chrome thật: nút ⏸ hiện sau khi mở thiệp, trang trôi 0 → 247 px trong ~7 giây (đúng 40 px/giây), mũi tên ô chọn màu nâu, `apiEndpoint` là `/api`. Chưa thử trên điện thoại thật.
 
 ## 3. Cấu trúc thư mục
@@ -60,94 +68,90 @@ D:\thiep-cuoi\
 ├── package.json                     ← lệnh tắt: npm start / dev / test / install:all
 ├── frontend\                        ← TOÀN BỘ giao diện (deploy thư mục này lên hosting tĩnh)
 │   ├── index.html                   ← chỉ còn khung HTML + thẻ link/script
-│   ├── config.js                    ← config ĐANG DÙNG (hiện = thiệp chung)
-│   ├── configs\                     ← 3 config mẫu: nha-trai / nha-gai / ca-hai
+│   ├── configs\                     ← 2 config: nha-trai (màu chàm) / nha-gai (màu son) = 2 link /nha-trai, /nha-gai
+│   ├── images\                      ← ảnh cưới thật, mỗi ảnh nhiều cỡ <mã ảnh>-<bề rộng>.jpg (640–1800 px)
+│   ├── khong-tim-thay.html          ← trang nhắc mở đúng link (/, /ca-hai, link lạ) · favicon.svg (con dấu Song Hỷ)
 │   ├── css\styles.css               ← CSS riêng (animation, modal, form…)
 │   └── js\
-│       ├── config\                  ← tailwind.config.js (màu/font) · theme.js (áp màu trước khi vẽ)
+│       ├── config\                  ← tailwind.config.js (màu/font) · theme.js (áp màu trước khi vẽ) · preload.js (tải trước ảnh bìa)
 │       ├── core\                    ← utils · constants · validate · clipboard · storage · api
-│       ├── sections\                ← mỗi khối 1 file: hero · invitation · calendar · venue · schedule · album · rsvp · gift · footer · cover · index (renderAll) · shared
-│       ├── features\                ← hành vi: toast · music · cover · fit-text · reveal · countdown · tabs · lightbox · gift-modal · rsvp-form · autoscroll
+│       ├── sections\                ← mỗi khối 1 file: hero · invitation · calendar · venue · schedule · album · guestbook · gift · footer · cover · index (renderAll) · shared (ảnh srcset, con dấu)
+│       ├── features\                ← hành vi: toast · music · cover · fit-text · countdown · lightbox · gift-modal · guestbook · autoscroll
 │       └── main.js                  ← khởi chạy
 └── backend\                         ← API + phục vụ luôn thư mục frontend
     ├── package.json · .env.example · README.md
-    ├── src\ (server · app · config · db · routes\ · validators\ · repositories\ · middleware\ · utils\)
-    ├── test\api.test.js
+    ├── src\ (server · app · config · db · pgdb · storage · routes\ · validators\ · repositories\ · middleware\)
+    ├── test\api.test.js · test\repository.test.js
     └── data\                        ← file SQLite wedding.db sinh ra ở đây (không đưa lên git)
 ```
 
-- `index.html` chọn file config theo `?t=` hoặc, nếu không có `?t=` hợp lệ, theo tên ở cuối đường dẫn (link đẹp `/nha-trai`, `/nha-gai`, `/ca-hai`) — whitelist: `nha-trai` · `nha-gai` · `ca-hai` → `configs/<tên>.config.js`; không khớp gì → `./config.js`. Vì vậy `config.js` là link gốc `/`, còn 3 file trong `configs/` là 3 link (`/nha-trai` và `?t=nha-trai` cùng đọc một file); sửa `configs/` có tác dụng ngay với link tương ứng, nhưng **không** đổi link gốc.
+- `index.html` chọn file config theo `?t=` hoặc, nếu không có `?t=` hợp lệ, theo tên ở cuối đường dẫn — whitelist: `nha-trai` · `nha-gai` → `configs/<tên>.config.js`; không khớp → chuyển sang `khong-tim-thay.html` (từ 07/12/2026 không còn `config.js`/thiệp chung). Máy chủ cũng tự trả trang đó cho `/`, `/ca-hai` và link lạ.
 - Đường dẫn script trong `index.html` có thứ tự bắt buộc: `core` → `sections` → `features` → `main`.
 
 ## 4. Quy trình
 
 ### Chạy trên máy
-- Chỉ xem giao diện: mở `frontend\index.html` bằng Chrome hoặc Live Server (RSVP lưu localStorage, chế độ demo).
-- Có backend: `npm run install:all` (lần đầu) rồi `npm start` → http://localhost:3000. Đổi `apiEndpoint` thành `"/api"` trong `frontend\config.js` để RSVP vào SQLite.
-- Xem khách đã xác nhận: đặt `ADMIN_KEY` trong `backend\.env`, gọi `/api/admin/rsvps?format=csv` với header `X-Admin-Key`.
+- Chỉ xem giao diện: mở `frontend\index.html?t=nha-trai` (hoặc `?t=nha-gai`) bằng Chrome hoặc Live Server (lời chúc lưu localStorage, chế độ demo).
+- Có backend: `npm run install:all` (lần đầu) rồi `npm start` → http://localhost:3000/nha-trai. Đổi `apiEndpoint` thành `"/api"` trong file `frontend\configs\*.config.js` để lời chúc vào SQLite.
 
 ### Làm thiệp cho khách mới
 1. Copy cả thư mục dự án (hoặc chỉ `frontend\` nếu deploy tĩnh), đặt tên không dấu, không dấu cách (vd. `khoi-han-2026`).
-2. Chép file mẫu trong `frontend\configs\` đè lên `frontend\config.js`.
-3. Sửa `config.js`: tên, phụ huynh, `date` (YYYY-MM-DD) **và** `lunarDate` (tự ghi tay), giờ đón khách/khai tiệc, địa điểm, `mapUrl`, ảnh, nhạc, số tài khoản.
+2. Sửa 2 file `frontend\configs\nha-trai.config.js` và `nha-gai.config.js` (ảnh để trong `frontend\images\`, xuất nhiều cỡ như mục 2):
+3. Trong mỗi file: tên, phụ huynh, `date` (YYYY-MM-DD) **và** `lunarDate` (tự ghi tay), giờ đón khách/khai tiệc, địa điểm, `mapUrl`, ảnh, nhạc, số tài khoản.
 4. Mở xem. Config sai → trang hiện khung đỏ ghi rõ lỗi.
 
 ### Sửa code
-- Frontend: không đưa thông tin khách vào `js/` hay `index.html`; mọi dữ liệu nằm ở `config.js`. Phải chạy được khi mở qua `file://` → không dùng `<script type="module">`, không `fetch` file local. Mỗi file JS là một IIFE gắn vào namespace `window.Wedding` (`W.xxx = xxx`); file dùng hàm của file khác thì khai báo ở dòng `var … = W.…` đầu file.
+- Frontend: không đưa thông tin khách vào `js/` hay `index.html`; mọi dữ liệu nằm ở file config của từng thiệp (`configs/*.config.js`). Phải chạy được khi mở qua `file://` → không dùng `<script type="module">`, không `fetch` file local. Mỗi file JS là một IIFE gắn vào namespace `window.Wedding` (`W.xxx = xxx`); file dùng hàm của file khác thì khai báo ở dòng `var … = W.…` đầu file.
 - Backend: SQL chỉ nằm trong `repositories/`; kiểm tra dữ liệu chỉ ở `validators/`; thêm bảng/cột = thêm một phần tử vào `MIGRATIONS` trong `db.js`.
 
 ## 5. Kiến trúc frontend
 
-- **Stack:** Tailwind CSS Play CDN `3.4.17` (ghim) · Lucide `1.84.0` (unpkg, ghim) · Google Fonts: Playfair Display, Dancing Script (500–700), Be Vietnam Pro · Vanilla JS (ES2017, không dùng `?.` / `??`).
+- **Stack:** Tailwind CSS Play CDN `3.4.17` (ghim) · Lucide `1.84.0` (unpkg, ghim) · Google Fonts: Noto Serif Display (300–500, nghiêng 300–400), Be Vietnam Pro (400–600) — từ 07/12/2026 · Vanilla JS (ES2017, không dùng `?.` / `??`).
+- **Màu theme từ 07/12/2026:** thêm `deep`, `gold`, `seal` → `--c-deep`, `--c-gold`, `--c-seal`; class Tailwind đổi tên: `paper` (nền), `card`, `ink`, `muted`, `accent` (màu nhấn — trước đây tên `gold`), `soft`, `deep`, `gold` (nhũ vàng thật), `seal`. Dòng ngay dưới là bảng màu cũ (lịch sử).
 - **Màu theme:** `config.theme` → biến CSS `--c-bg`, `--c-surface`, `--c-text`, `--c-muted`, `--c-accent`, `--c-accent-soft` (dạng "R G B") → class Tailwind `cream`, `card`, `ink`, `muted`, `gold`, `soft` (dùng được `/opacity`). Bảng màu mặc định (30/11/2026, tươi tắn, đã tính tương phản): nền `#FFF9F6`, thẻ `#FFFFFF`, chữ `#3B2A30`, chữ phụ `#85696F`, nhấn `#B8485F`, nhấn nhạt `#FCE9ED`. **Khách đầu tiên (Kết & Nguyệt) dùng nâu be riêng trong config** (khách ghi "nâu be, hiện đại"): nền `#FBF6EF`, thẻ `#FFFFFF`, chữ `#3B2D24`, chữ phụ `#76604F`, nhấn `#85603F`, nhấn nhạt `#F3E8DB` (chữ trắng trên nút 5.61, nhấn trên nền 5.22); mặc định của template vẫn là hồng đào. Mũi tên ô chọn tự lấy màu nhấn của theme (đã sửa 30/11/2026).
-- **Luồng chạy (`main.js`):** `validateConfig` → `renderAll` (9 khối dạng chuỗi HTML) → `lucide.createIcons` → `initFitText` → nhạc, cover, reveal, đếm ngược, tabs, lightbox, modal VietQR, RSVP.
-- **Thứ tự 9 khối (id):** `hero` → `invitation` → `calendar` → `venue` → `schedule` → `album` → `rsvp` → `gift` → `thanks` (footer).
+- **Luồng chạy (`main.js`):** `validateConfig` → `renderAll` (9 khối dạng chuỗi HTML) → `lucide.createIcons` → `initFitText` → nhạc, tự trôi, cover (con dấu), đếm ngược, lightbox, modal VietQR, sổ lưu bút, nền mờ trên máy tính.
+- **Thứ tự 9 khối (id):** `hero` → `invitation` → `calendar` → `venue` → `schedule` → `album` → `guestbook` → `gift` → `thanks` (footer).
 - **Luật theo loại thiệp:** hằng `TYPES` trong `core/constants.js` (nameOrder, parentOrder, events, gifts, side).
 - **Debug:** `window.__WEDDING__` trong DevTools.
 
 ### Luật riêng từng loại (đã kiểm thử)
 
-| | `groom` | `bride` | `both` |
-|---|---|---|---|
-| Thứ tự tên | Chú rể trước | Cô dâu trước | 2 cột cân bằng, tự co chữ (`data-fit`) |
-| Phụ huynh trái/trên | Nhà Trai | Nhà Gái | Nhà Trai trái · Nhà Gái phải |
-| Tiệc | 1 (`events.groom`) | 1 (`events.bride`) | 2 tab "Tiệc Nhà Trai" / "Tiệc Nhà Gái" |
-| Lịch tháng | 1 trái tim | 1 trái tim | 2 trái tim + chú thích |
-| Đếm ngược | tới giờ đón khách | tới giờ đón khách | tới tiệc gần nhất sắp diễn ra |
-| Mừng cưới | 1 QR chú rể | 1 QR cô dâu | 2 tab "Mừng Chú Rể" / "Mừng Cô Dâu" |
-| RSVP `side` | tự gắn "Nhà Trai" | tự gắn "Nhà Gái" | bắt buộc chọn "Khách Nhà Trai" / "Khách Nhà Gái" / "Bạn chung" |
+| | `groom` | `bride` |
+|---|---|---|
+| Thứ tự tên | Chú rể trước | Cô dâu trước |
+| Phụ huynh trái/trên | Nhà Trai | Nhà Gái |
+| Tiệc | 1 (`events.groom`) | 1 (`events.bride`); đón khách = khai tiệc thì gộp 1 ô giờ |
+| Đếm ngược | tới giờ đón khách | tới giờ đón khách |
+| Mừng cưới | 1 QR chú rể | 1 QR cô dâu |
+| Màu (07/12/2026) | chàm | son |
 
-### RSVP, sổ lưu bút và `apiEndpoint`
-- **Khoá thiệp `site`** = `<type>:<tên-chú-rể>-<tên-cô-dâu>` không dấu (vd. `both:minh-khoi-ngoc-han`), tạo bởi `api.siteKey`; dùng cho localStorage (`wedding-card:<site>:wishes|rsvps`) và cột `site` ở backend → một backend phục vụ nhiều thiệp.
+### Sổ lưu bút và `apiEndpoint` (07/12/2026)
+- **Khoá thiệp `site`** = `<type>:<tên-chú-rể>-<tên-cô-dâu>` không dấu (vd. `groom:dinh-ket-minh-nguyet`), tạo bởi `api.siteKey`; dùng cho localStorage (`wedding-card:<site>:wishes`) và cột `site` ở backend → mỗi thiệp một sổ riêng.
 - `apiEndpoint` trống → chế độ demo: chỉ lưu localStorage, mỗi khách chỉ thấy lời chúc của mình.
 - `apiEndpoint` = `"/api"` (cùng origin với backend) hoặc link đầy đủ `https://…/api`:
-  - `POST {apiEndpoint}/rsvps` — JSON `{site, invitationType, couple, name, side, attending, guests, message}` → `201 {ok, id, createdAt}`.
-  - `GET {apiEndpoint}/wishes?site=…` → `{wishes:[{name, side, message, createdAt}]}` — **chỉ lời chúc đã được duyệt** (xem "Duyệt lời chúc" ở mục 6). Form có dòng nhắc `[data-wish-note]` "Lời chúc sẽ hiện … sau khi cô dâu chú rể duyệt", chỉ khi `apiEndpoint` dùng được (chế độ demo không có).
-  - `POST {apiEndpoint}/gifts` — JSON `{site, couple, recipient:"groom"|"bride", name, amount?, message?}` → `201 {ok, id, createdAt}`: khách báo đã chuyển khoản (xem mục 6). Form nằm trong từng thẻ QR của modal (`giftConfirm` ở `sections/gift.js`, xử lý ở `features/gift-modal.js`), chỉ có khi `apiEndpoint` dùng được.
-  - Sổ lưu bút trên trình duyệt = lời từ server **gộp** với bản lưu localStorage của chính người gửi → người gửi luôn thấy lời của mình ngay cả khi chưa duyệt hoặc đã bị ẩn; người khác thì không.
-  - Frontend lưu localStorage bằng `createdAt` của **server** để tải lại không bị trùng lời chúc.
+  - `POST {apiEndpoint}/wishes` — JSON `{site, name, message}` → `201 {ok, id, createdAt}`; hiện ngay.
+  - `GET {apiEndpoint}/wishes?site=…` → `{wishes:[{name, message, createdAt}]}` (lời chưa bị `hidden`, mới nhất trước, tối đa 200).
+  - Trình duyệt gộp lời từ server với bản localStorage của chính người gửi (khử trùng theo tên + `createdAt` của server); hiện 6 lời, còn lại bấm "Xem thêm".
 - Mở bằng `file://` mà `apiEndpoint` là đường dẫn tương đối (`"/api"`) → tự về chế độ demo, chỉ ghi `console.info`.
-- **Thay đổi so với bản cũ:** trước đây contract là `POST apiEndpoint` + `GET ?action=wishes` kiểu Google Apps Script (`Content-Type: text/plain`). Nay đổi sang REST `/rsvps` + `/wishes`; backend vẫn đọc được body `text/plain`. Muốn dùng lại Google Apps Script phải viết script theo contract mới.
+- Ảnh trong config: `image` + `srcset` + `width`/`height` (bìa, bìa trong, chân dung, cuối thiệp) và `src` + `srcset` + `width`/`height` (album); nhận `https://…` hoặc đường dẫn tương đối `images/…` (`safeSrc`), srcset sai một phần thì bỏ cả srcset.
 
 ### VietQR
-`https://img.vietqr.io/image/{bankId}-{accountNo}-compact2.png?accountName=…&addInfo=…` — `bankId` dùng mã BIN. `addInfo` chỉ được thêm khi khác rỗng (`gift.js`). **Đang để trống ở cả 3 thiệp (30/11/2026):** khi có `addInfo`, mã chứa nội dung ở thẻ 62.08 (đã giải mã kiểm; mã tĩnh, 01 = 11) và app Techcombank, Vietcombank khoá ô nội dung → khách không tự ghi tên/lời chúc được (chú rể báo); bỏ đi thì app để trống cho khách tự gõ.
+`https://img.vietqr.io/image/{bankId}-{accountNo}-compact2.png?accountName=…&addInfo=…` — `bankId` dùng mã BIN. `addInfo` chỉ được thêm khi khác rỗng (`gift.js`). **Đang để trống ở cả 2 thiệp (từ 30/11/2026):** khi có `addInfo`, mã chứa nội dung ở thẻ 62.08 (đã giải mã kiểm; mã tĩnh, 01 = 11) và app Techcombank, Vietcombank khoá ô nội dung → khách không tự ghi tên/lời chúc được (chú rể báo); bỏ đi thì app để trống cho khách tự gõ.
 
 ## 6. Kiến trúc backend
 
 - **Stack:** Node ≥ 22.13 · Express 5 · PostgreSQL qua gói `pg` (khi có `DATABASE_URL`) hoặc SQLite có sẵn `node:sqlite` (khi không có; không dùng gói native — `better-sqlite3` đã bị bỏ vì lỗi biên dịch trên Windows/Node 24) · cors · express-rate-limit · dotenv. Test bằng `node --test`.
-- **Bảng `rsvps`:** `id, site, invitation_type, couple, name, side, attending, guests, message, approved, created_at`. Lời chúc = các dòng có `message` khác rỗng (không có bảng riêng). `approved` (migration v2) mặc định `false` = chờ duyệt.
-- **Duyệt lời chúc (30/11/2026):** lời mới gửi KHÔNG hiện ở `GET /api/wishes` cho tới khi chủ thiệp bấm **Duyệt** ở `/admin` (gọi `PATCH /api/admin/rsvps/:id` `{approved:true|false}`). **Ẩn** chỉ đặt `approved=false`, không xoá. `POST /api/rsvps` bỏ qua mọi trường `approved` do khách gửi. Thống kê, danh sách admin và CSV (thêm cột cuối "Trạng thái lời chúc") vẫn tính cả lời chưa duyệt. **Migration v2 đặt `approved=false` cho cả các dòng đã có** → sau khi deploy, mọi lời chúc cũ biến mất khỏi thiệp cho tới khi duyệt lại (hiện chỉ là dữ liệu thử).
-- **Bảng `gifts` (30/11/2026, migration v3):** `id, site, couple, recipient (groom|bride), name, amount (đồng, NULL nếu không ghi, ≤ 10 tỷ), message (≤ 300), reconciled, created_at`. Khách tự báo qua `POST /api/gifts`; admin đọc ở `GET /api/admin/gifts` (JSON/CSV) và đánh dấu đã đối chiếu bằng `PATCH /api/admin/gifts/:id` `{reconciled}`. **Riêng tư:** không có API công khai đọc lại, không lẫn vào sổ lưu bút/RSVP. Số tiền do khách tự khai nên admin chỉ ghi nhận, không coi là đã nhận tiền thật cho tới khi đối chiếu sao kê.
-- **Kiểm tra dữ liệu:** tên 1–60 ký tự, lời chúc ≤ 500, `guests` 1–20 khi đi (tự về 0 khi không đi), `site` đúng mẫu và khớp `invitationType`; bỏ ký tự điều khiển; giờ gửi do server quyết định.
-- **Bảo mật:** giới hạn 20 lần gửi / IP / 15 phút cho mỗi API gửi dữ liệu (`/api/rsvps` và `/api/gifts` đếm riêng — đã kiểm chứng bằng chạy thật); body ≤ 10 KB; `/api/admin/*` tắt cho tới khi đặt `ADMIN_KEY`; CSV chặn CSV-injection; chỉ nghe `127.0.0.1` mặc định; không đặt CSP vì Tailwind Play CDN cần script nội tuyến.
-- **Phục vụ frontend và link đẹp (30/11/2026):** ngoài file tĩnh của `frontend/`, `app.js` trả `index.html` ở `/nha-trai`, `/nha-gai`, `/ca-hai` (`PRETTY_LINKS`; `Cache-Control: no-cache` + ETag như mọi `.html`); dạng viết hoa khác hoặc có `/` cuối → 301 về dạng chuẩn; tên lạ, đường dẫn con, phương thức khác GET/HEAD → 404.
+- **Bảng `wishes` (07/12/2026, migration v4):** `id, site, name, message, hidden, created_at` — CHECK tên và lời chúc khác rỗng. Lời chúc hiện ngay; `hidden = true` để gỡ (làm tay trong SQL Editor của Neon, không có giao diện). Bảng `rsvps` (v1–v2) và `gifts` (v3) vẫn còn trong CSDL với dữ liệu cũ, không còn code nào đọc/ghi; migration cũ giữ nguyên trong `MIGRATIONS` (không được xoá/sửa bản cũ).
+- **Kiểm tra dữ liệu (`validators/wish.js`):** tên 1–60 ký tự (gọn khoảng trắng), lời chúc 1–500 (giữ xuống dòng), `site` đúng mẫu `groom|bride:<slug>`; bỏ ký tự điều khiển; giờ gửi do server quyết định; mọi trường khác bị bỏ qua.
+- **Bảo mật:** 20 lần gửi / IP / 15 phút; body ≤ 10 KB; chỉ nghe `127.0.0.1` mặc định; không đặt CSP vì Tailwind Play CDN cần script nội tuyến; thiệp có `meta robots noindex`.
+- **Phục vụ frontend (07/12/2026):** `PRETTY_LINKS = ['nha-trai','nha-gai']` trả `index.html` (`no-cache`); viết hoa khác hoặc có `/` cuối → 301; `/` và `/index.html` có `?t=nha-trai|nha-gai` → 301 về link đẹp, còn lại → `khong-tim-thay.html` (404); `/ca-hai` và mọi đường dẫn GET/HEAD lạ → trang đó (404); API lạ vẫn 404 JSON. `express.static` tắt `index` để `/` không trả `index.html`.
 - Chi tiết API xem `backend\README.md`.
 
 ## 7. Dữ liệu mẫu đã xác minh
 
 - **Ngày (khách đầu tiên):** cả hai tiệc cùng Chủ Nhật 27/12/2026 (19/11 năm Bính Ngọ), lễ chính Thứ Hai 28/12/2026 (20/11). Ngày âm do khách cung cấp, khớp thuật toán âm lịch Hồ Ngọc Đức (múi giờ +7) đã dùng cho bản mẫu cũ (26/12 = 18/11, 27/12 = 19/11).
 - **Mã BIN** (danh sách NHNN đến 31/12/2023): Vietcombank 970436 · VietinBank 970415 · BIDV 970418 · Agribank 970405 · Techcombank 970407 · MB 970422 · ACB 970416 · VPBank 970432 · TPBank 970423 · Sacombank 970403 · VIB 970441 · HDBank 970437 · SHB 970443.
-- **Ảnh:** Unsplash (giấy phép Unsplash), đã kiểm tra tải được.
+- **Ảnh:** từ 07/12/2026 là ảnh cưới thật của khách (bộ ảnh studio, mã file `3K5A*`), xuất sẵn nhiều cỡ trong `frontend/images/`; không còn ảnh Unsplash.
 - **Nhạc:** "Canon in D Major" – Kevin MacLeod (incompetech.com), CC BY 3.0, lưu trên Wikimedia Commons → giữ lại thì phải ghi nguồn.
 - **Số tài khoản:** config hiện chứa số THẬT của khách đầu tiên (cố ý không chép vào file này). Khi làm thiệp cho khách khác phải thay hết; số giả cũ dùng để thử là 10 chữ số kiểu 0123456789.
 
@@ -157,6 +161,10 @@ D:\thiep-cuoi\
 - Phần tử có transform tuỳ biến (`.reveal`, `.hero-item`, `.sheet`, `.toast`, `.door`) không được gắn thêm class `translate-*` / `scale-*` của Tailwind (xung đột transform).
 - Extension Claude in Chrome và trình duyệt tích hợp của Claude không mở được `file://` → kiểm thử bằng Chrome headless trong môi trường của Claude (CDN thay bằng bản local cùng phiên bản, font thật từ @fontsource). Bộ test trình duyệt không nằm trong dự án; muốn chạy lại thì nhờ Claude dựng lại. Test backend (`npm test`) thì có sẵn.
 - Test Node: `fetch().text()` tự bỏ BOM nên muốn kiểm tra BOM của CSV phải đọc `arrayBuffer`; server test phải đóng hết kết nối (`closeAllConnections`) kể cả khi test lỗi, nếu không `node --test` treo.
+- (07/12/2026) `node:sqlite` trả dòng dạng object không prototype → `deepStrictEqual` với object thường bị lệch; repository SQLite đổi về object thường (`{ ...row }`).
+- (07/12/2026) `url()` tương đối đặt trong biến CSS bằng JS (`--backdrop`) bị trình duyệt tính theo thư mục `css/` của file dùng biến → 404; phải đổi thành link tuyệt đối (`new URL(src, document.baseURI)`).
+- (07/12/2026) Trong môi trường Claude, `npm i --no-save` lần sau sẽ gỡ các gói `--no-save` lần trước → cài một lần đủ gói, có lưu vào `package.json` của thư mục công cụ.
+- (07/12/2026) Khi chọn phông cho thiệp, kiểm tra có bộ ký tự tiếng Việt trước (vd. qua `@fontsource/<tên>/files/*vietnamese*`): Bodoni Moda không có, Noto Serif Display / Cormorant Garamond / Playfair Display có.
 - Tên thư mục có dấu / dấu cách sẽ thành `thi%E1%BB%87p%20…` trong URL khi deploy → luôn đặt tên không dấu.
 - `render.yaml`: trong YAML, chuỗi thường chứa `: ` (như `apiEndpoint: ""`) làm hỏng cú pháp → Render báo "A Blueprint file was found, but there was an issue". Lệnh dài phải đặt trong khối `|-`, và phải kiểm bằng `yaml.safe_load` chứ không chỉ thử riêng lệnh `sed`.
 - Trang quản trị `/admin` (30/11/2026, nhánh `feature/admin`): xem README của backend, mục "Trang quản trị". Tổng kết kiểm thử: backend 31 test, trình duyệt 34/34 (SQLite) và 35/35 (PostgreSQL), 4 bộ cũ vẫn đạt. Đã merge (PR #7) và đã kiểm tra live: `/admin/` hiện đúng, đăng nhập bằng `ADMIN_KEY`, đọc được dữ liệu từ Neon.
@@ -181,7 +189,7 @@ D:\thiep-cuoi\
 
 1. Trên máy: `npm run install:all`, `npm start`, thử gửi RSVP thật; nếu lỗi thì kiểm tra `node -v` (cần ≥ 22.13). Node in cảnh báo "SQLite is an experimental feature" khi chạy — bình thường.
 2. Đặt `apiEndpoint: "/api"` cho thiệp thật, đặt `ADMIN_KEY`, thay số tài khoản thật và nhạc của khách.
-3. Deploy: `render.yaml` ở thư mục gốc dùng cho Render (1 web service, `buildCommand` tự đổi `apiEndpoint` thành `"/api"` trong `config.js` và cả 3 file `configs/*.config.js`, thiếu file nào là build FAIL; `ADMIN_KEY` tự sinh). Gói free **không có ổ đĩa bền** → SQLite mất khi redeploy/khởi động lại, nên bản deploy phải đặt `DATABASE_URL` (PostgreSQL ngoài, xem việc 6); máy vẫn ngủ sau ~15 phút không có truy cập. Phương án khác: VPS hoặc Render gói trả phí + Disk gắn vào `backend/data`. Các nơi khác (Railway…) và đặt `HOST=0.0.0.0`, `TRUST_PROXY=1`, ổ đĩa bền cho `backend\data`.
+3. Deploy: `render.yaml` ở thư mục gốc dùng cho Render (1 web service, `buildCommand` tự đổi `apiEndpoint` thành `"/api"` trong cả 2 file `configs/*.config.js`, thiếu file nào là build FAIL; từ 07/12/2026 không còn `ADMIN_KEY`). Gói free **không có ổ đĩa bền** → SQLite mất khi redeploy/khởi động lại, nên bản deploy phải đặt `DATABASE_URL` (PostgreSQL ngoài, xem việc 6); máy vẫn ngủ sau ~15 phút không có truy cập. Phương án khác: VPS hoặc Render gói trả phí + Disk gắn vào `backend/data`. Các nơi khác (Railway…) và đặt `HOST=0.0.0.0`, `TRUST_PROXY=1`, ổ đĩa bền cho `backend\data`.
 4. **Tên miền riêng (đã chốt hướng, chưa làm):** mua domain không dấu, ngắn, tên chú rể đứng trước (ví dụ với cặp Kết & Nguyệt: `ketnguyet.com`, `ketvanguyet.com`, `ket-nguyet.com`, `ketnguyet.vn`; chỉ là ví dụ, chưa phải khách thật). Gắn vào đúng service Render: Settings → Custom Domains → tạo bản ghi DNS Render đưa → Render tự cấp HTTPS; link `onrender.com` cũ vẫn dùng được và `?t=` không cần sửa. Cả 3 link vẫn là **một** website, chỉ khác đuôi; đuôi không ẩn được vì server dựa vào nó để biết khách nào xem thiệp nào.
 5. **Link đẹp — ĐÃ LÀM, đã merge và deploy (30/11/2026, https://ket-nguyet-2812.onrender.com):** `/nha-trai`, `/nha-gai`, `/ca-hai` mở đúng thiệp (`/` = thiệp chung), **vẫn giữ `?t=`** để link đã gửi không hỏng (`?t=` hợp lệ được ưu tiên nếu có cả hai). Làm ở `src/app.js` (`PRETTY_LINKS`) và `index.html`; viết hoa khác hoặc có `/` cuối → 301 về dạng chuẩn. Chạy trên mọi tên miền nên khi có domain riêng (việc 4) chỉ cần gắn vào Render, không sửa code. Phương án tên miền con (`trai.…`) không chọn. Muốn thêm tên mới: sửa `PRETTY_LINKS`, bảng `FILES` trong `index.html` và thêm `configs/<tên>.config.js`. **Chưa làm:** thẻ xem trước khi chia sẻ (`og:title`, `og:image`; `index.html` hiện không có thẻ `og:` nào, xem việc 10).
 6. **Lưu dữ liệu bền — ĐÃ LÀM và bật trên Render (30/11/2026):** Render free xoá SQLite mỗi lần redeploy/khởi động lại → backend giờ chọn kho dữ liệu ở `src/storage.js`: có `DATABASE_URL` → PostgreSQL (`pgdb.js`, `repositories/pgRsvpRepository.js`, migration tự chạy, bảng `schema_migrations`, khoá tư vấn chống 2 bản server chạy chồng); không có → SQLite như cũ. Repository và route đều `async`. **Cố ý không tự quay về SQLite khi Postgres lỗi** (server in lỗi rõ ràng, không lộ mật khẩu, rồi thoát mã 1). Chạy trên Render mà thiếu `DATABASE_URL` thì in cảnh báo; `GET /api/health` có trường `storage` (`postgres`/`sqlite`) để kiểm tra bản live. SSL tự nhận (bật cho máy chủ ngoài, tắt cho localhost); `DATABASE_SSL=no-verify` khi lỗi chứng chỉ, `off` để tắt. **Supabase:** dùng link *Session pooler* (link trực tiếp chỉ có IPv6, Render không dùng được); **Neon:** link thường là được (nên chọn region gần Việt Nam, vd Singapore).
@@ -219,3 +227,4 @@ D:\thiep-cuoi\
 - **30/11/2026 (chuyển xong sang `ket-nguyet-2812`):** PR #13 merge → Render tạo service `ket-nguyet-2812` đúng địa chỉ https://ket-nguyet-2812.onrender.com (không bị thêm đuôi), build khoảng 1 phút. Chủ dự án tự đặt `DATABASE_URL` (Claude không nhập chuỗi có mật khẩu) → `/api/health` báo `postgres`. Claude làm qua trình duyệt, được chủ dự án cho phép: đổi URL ping cron-job.org sang service mới (lần 20:30 thành công), mở thử 3 link (đúng loại thiệp, không lỗi tài nguyên), xoá 2 service `thiep-cuoi` và `thiep-cuoi-demo` sau khi chủ dự án xác nhận. Còn lại: xoá dòng TEST trong `gifts`; thử trên điện thoại thật/Zalo.
 - **30/11/2026 (nhạc):** Chủ dự án muốn thay Canon in D bằng "Lễ Đường" (Kai Đinh). Claude không tải/tách nhạc từ Zing MP3, không dùng file mp3 không rõ giấy phép; đề xuất nhúng YouTube chính thức hoặc nút mở Zing MP3. Chủ dự án chọn **giữ Canon in D**. Claude nêu yêu cầu ghi nguồn của CC BY 3.0; chủ dự án chọn không thêm dòng ghi nguồn.
 - **30/11/2026 (mã QR mừng cưới):** Chú rể báo khách dùng Techcombank (và Vietcombank) không ghi/sửa được nội dung chuyển khoản khi quét mã. Claude giải mã mã QR trên thiệp: có nội dung ở thẻ 62.08, đúng chuẩn VietQR → các app này khoá ô nội dung khi mã có sẵn nội dung. Sửa: `addInfo: ""` ở 4 file cấu hình (6 dòng) để khách tự ghi tên/lời chúc. Test: frontend 189/189, e2e-links 102/102. Chưa merge/deploy, chưa thử lại bằng app Techcombank/Vietcombank thật.
+- **07/12/2026 (thiết kế lại + ảnh thật):** Chủ dự án gửi ảnh (Drive, bản tải về ở ổ E), yêu cầu chèn ảnh theo cô dâu, làm thiệp "choáng ngợp" bằng skill thiết kế, ảnh "siêu nét", thêm lời chúc cho đẹp (link gửi riêng), chỉ giữ 2 link Nhà Trai/Nhà Gái, bỏ trang quản trị và link chung; chọn "bỏ luôn phần khách đi mấy người" và "câu chúc truyền thống". Làm ở nhánh `feat/thiet-ke-moi-anh-that` (xem mục 2). Test: backend 31/31 (có PostgreSQL thật), kiểm tra giao diện bằng Chrome headless ở 4 cỡ màn hình. Chưa merge/deploy, chờ chủ dự án duyệt ảnh chụp và trả lời về quy tắc màu ở mục 0.

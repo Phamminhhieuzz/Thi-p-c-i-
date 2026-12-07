@@ -1,20 +1,19 @@
-/* Khối 9: FOOTER */
+/* Khối 9: LỜI CẢM ƠN — ảnh cuối thiệp + lời cảm ơn + chữ ký đóng dấu */
 (function (W) {
   'use strict';
-  var cfg = W.cfg, safeUrl = W.safeUrl, esc = W.esc, namesInline = W.namesInline, shortDate = W.shortDate;
+  var cfg = W.cfg, esc = W.esc, dotDate = W.dotDate, imgTag = W.imgTag, SIZES = W.SIZES, namesHtml = W.namesHtml, sealSvg = W.sealSvg;
 
   function renderFooter(ctx) {
     var f = cfg.footer || {};
-    var img = safeUrl(f.image);
-    return '<footer id="thanks" class="relative h-[82vh] min-h-[560px] overflow-hidden bg-ink text-white">' +
-      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />' : '') +
-      '<div class="absolute inset-0 bg-gradient-to-b from-black/10 via-black/35 to-black/85"></div>' +
-      '<div class="absolute inset-x-0 bottom-0 px-8 pb-28 text-center">' +
-      '<p class="reveal font-script text-[clamp(46px,13vw,62px)] leading-tight">' + esc(f.title || 'Thank you') + '</p>' +
-      (f.message ? '<p class="reveal text-balance mx-auto mt-4 max-w-[340px] text-[14px] leading-7 text-white/85" style="--d:120ms">' + esc(f.message) + '</p>' : '') +
-      '<div class="reveal mt-8" style="--d:240ms"><p class="font-script text-[30px]">' + namesInline(ctx) + '</p>' +
-      '<p class="mt-2 text-[11px] tracking-[0.4em] text-white/75">' + esc(shortDate(ctx)) + '</p></div></div>' +
-      '</footer>';
+    return '<footer id="thanks" class="thanks">' +
+      imgTag({ src: f.image, srcset: f.srcset, sizes: SIZES.tall, alt: '', w: f.width, h: f.height, cls: 'thanks-img' }) +
+      '<div class="thanks-scrim" aria-hidden="true"></div>' +
+      '<div class="thanks-body">' +
+      '<h2 class="thanks-title">' + esc(f.title || 'Cảm ơn bạn') + '</h2>' +
+      (f.message ? '<p class="thanks-msg">' + esc(f.message) + '</p>' : '') +
+      '<div class="thanks-sign">' + sealSvg('thanks-seal') +
+      '<div><p class="thanks-names">' + namesHtml(ctx) + '</p><p class="thanks-date">' + esc(dotDate(ctx.event.date)) + '</p></div></div>' +
+      '</div></footer>';
   }
 
   W.renderFooter = renderFooter;

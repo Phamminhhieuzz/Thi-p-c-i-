@@ -29,7 +29,6 @@ module.exports = Object.freeze({
   databaseSsl: String(process.env.DATABASE_SSL || '').trim().toLowerCase(), // '' = tự nhận · 'off' = tắt SSL · 'no-verify' = mã hoá nhưng không xác minh chứng chỉ
   frontendDir: path.resolve(ROOT, process.env.FRONTEND_DIR || '../frontend'),
   corsOrigins: toList(process.env.CORS_ORIGINS), // rỗng = chỉ cùng origin; "*" = mọi origin
-  adminKey: process.env.ADMIN_KEY || '',          // rỗng = tắt các API /api/admin
   trustProxy: toTrustProxy(process.env.TRUST_PROXY),
   rateLimit: {
     windowMs: toPositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
