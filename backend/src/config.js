@@ -30,6 +30,8 @@ module.exports = Object.freeze({
   frontendDir: path.resolve(ROOT, process.env.FRONTEND_DIR || '../frontend'),
   corsOrigins: toList(process.env.CORS_ORIGINS), // rỗng = chỉ cùng origin; "*" = mọi origin
   trustProxy: toTrustProxy(process.env.TRUST_PROXY),
+  adminKey: String(process.env.ADMIN_KEY || '').trim(),   // mật khẩu trang /admin (đổi nhạc nền); rỗng = tắt trang quản trị
+  musicMaxBytes: toPositiveInt(process.env.MUSIC_MAX_MB, 15) * 1024 * 1024, // dung lượng tối đa file nhạc tải lên
   rateLimit: {
     windowMs: toPositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
     postsPerWindow: toPositiveInt(process.env.RATE_LIMIT_MAX_POSTS, 20),

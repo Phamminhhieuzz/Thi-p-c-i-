@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const { readSiteConfig } = require('./siteConfig');
 
 // Dấu mốc trong frontend/index.html: thẻ xem trước link được chèn ngay sau dòng này.
 const MARKER_RE = /^[ \t]*<!-- XEM-TRUOC-LINK:[^\n]*-->[ \t]*\r?\n/m;
@@ -15,10 +15,8 @@ const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  */
 function readShare(frontendDir, name) {
   try {
-    const code = fs.readFileSync(path.join(frontendDir, 'configs', name + '.config.js'), 'utf8');
-    const sandbox = { window: {} };
-    vm.runInNewContext(code, sandbox, { timeout: 200, filename: name + '.config.js' });
-    const share = sandbox.window.WEDDING_CONFIG && sandbox.window.WEDDING_CONFIG.share;
+    const cfg = readSiteConfig(frontendDir, name);
+    const share = cfg && cfg.share;
     if (!share || typeof share !== 'object') return null;
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
     return { title: str(share.title), description: str(share.description), image: str(share.image) };

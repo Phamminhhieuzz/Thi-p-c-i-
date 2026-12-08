@@ -46,6 +46,16 @@ const MIGRATIONS = [
      created_at TIMESTAMPTZ NOT NULL
    );
    CREATE INDEX idx_wishes_site_created ON wishes (site, created_at DESC);`,
+  /* v5 (08/12/2026): nhạc nền do cô dâu chú rể tải lên ở trang /admin — cùng cấu trúc với bản SQLite. Mỗi "ô" (slot) một bài;
+     hiện chỉ dùng ô 'chung' cho cả 2 link. Không có dòng nào = dùng nhạc mặc định trong configs/*.config.js. */
+  `CREATE TABLE music (
+     slot       TEXT        PRIMARY KEY,
+     filename   TEXT        NOT NULL DEFAULT '',
+     mime       TEXT        NOT NULL,
+     size       INTEGER     NOT NULL CHECK (size > 0),
+     data       BYTEA       NOT NULL,
+     updated_at TIMESTAMPTZ NOT NULL
+   );`,
 ];
 const MIGRATION_LOCK = 727301; // khoá tư vấn: 2 bản server khởi động cùng lúc không chạy migration chồng nhau
 

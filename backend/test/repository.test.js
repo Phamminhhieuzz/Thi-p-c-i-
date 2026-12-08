@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { openDatabase, MIGRATIONS: SQLITE_MIGRATIONS } = require('../src/db');
 const { createWishRepository } = require('../src/repositories/wishRepository');
+const { createMusicRepository } = require('../src/repositories/musicRepository');
 const { buildPoolConfig, MIGRATIONS } = require('../src/pgdb');
 const { createStorage } = require('../src/storage');
 
@@ -24,6 +25,7 @@ async function openSqlite() {
   const db = openDatabase(':memory:');
   return {
     repo: createWishRepository(db),
+    music: createMusicRepository(db),
     hide: async (id) => db.prepare('UPDATE wishes SET hidden = 1 WHERE id = ?').run(id),
     close: async () => db.close(),
   };
@@ -33,8 +35,10 @@ async function openPg() {
   const st = await createStorage({ databaseUrl: PG_URL, databaseSsl: '' }); // tạo schema nếu chưa có
   const pool = new Pool(buildPoolConfig(PG_URL).config);
   await pool.query('TRUNCATE wishes RESTART IDENTITY');
+  await pool.query('TRUNCATE music');
   return {
     repo: st.repo,
+    music: st.musicRepo,
     hide: async (id) => pool.query('UPDATE wishes SET hidden = TRUE WHERE id = $1', [id]),
     close: async () => { await pool.end(); await st.close(); },
   };
@@ -73,6 +77,29 @@ function contract(label, open, { skip } = {}) {
       await s.repo.createWish(wish({ name: 'Giữ lại' }));
       await s.hide(x.id);
       assert.deepEqual((await s.repo.listWishes(A)).map((w) => w.name), ['Giữ lại']);
+    } finally { await s.close(); }
+  });
+
+  test(`[${label}] nhạc nền: chưa có → null; lưu → đọc lại đúng dữ liệu; lưu đè; xoá`, opts, async () => {
+    const s = await open();
+    try {
+      assert.equal(await s.music.getMeta('chung'), null);
+      assert.equal(await s.music.getFile('chung'), null);
+      const data = Buffer.from(Array.from({ length: 3000 }, (_, i) => i % 256)); // đủ mọi giá trị byte 0–255
+      const saved = await s.music.put('chung', { filename: 'Bài một.mp3', mime: 'audio/mpeg', data });
+      assert.equal(saved.size, 3000);
+      assert.ok(saved.updatedAt.endsWith('Z'));
+      assert.deepEqual(await s.music.getMeta('chung'), { filename: 'Bài một.mp3', mime: 'audio/mpeg', size: 3000, updatedAt: saved.updatedAt });
+      const f = await s.music.getFile('chung');
+      assert.ok(Buffer.isBuffer(f.data));
+      assert.ok(f.data.equals(data));
+      await sleep(3);
+      const again = await s.music.put('chung', { filename: 'Bài hai.m4a', mime: 'audio/mp4', data: Buffer.alloc(10, 1) });
+      assert.notEqual(again.updatedAt, saved.updatedAt);
+      assert.equal((await s.music.getMeta('chung')).filename, 'Bài hai.m4a');
+      assert.equal(await s.music.remove('chung'), true);
+      assert.equal(await s.music.remove('chung'), false);
+      assert.equal(await s.music.getMeta('chung'), null);
     } finally { await s.close(); }
   });
 

@@ -35,6 +35,8 @@ window.WEDDING_CONFIG = {
   // ---------------------------------------------------------------------------
   music: {
     // Link trực tiếp tới file .mp3. Để "" nếu không dùng nhạc (nút nhạc sẽ tự ẩn).
+    // Từ 08/12/2026 cô dâu chú rể đổi nhạc ở trang /admin (dùng chung cho cả 2 link); bài tải lên ở đó được ưu tiên,
+    // link dưới đây là nhạc mặc định khi chưa tải bài nào (hoặc khi bấm "Dùng lại nhạc mặc định").
     // Nhạc (chọn 08/12/2026): "Canon" – Pachelbel, dàn dây Strolling Strings của Ban nhạc Không quân Hoa Kỳ (2004), bản thu thật,
     // 3 phút 49 giây, mở đầu nhẹ. Thuộc phạm vi công cộng (public domain) → dùng tự do, không bắt buộc ghi nguồn.
     // Nguồn: https://commons.wikimedia.org/wiki/File:Canon_(2004)_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3

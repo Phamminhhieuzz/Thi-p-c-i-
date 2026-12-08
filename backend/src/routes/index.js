@@ -6,5 +6,6 @@ module.exports = function apiRouter(deps) {
   const router = Router();
   router.use(require('./health')(deps));
   router.use(require('./wishes')(deps));
+  router.use(require('./music')(deps));
   return router;
 };

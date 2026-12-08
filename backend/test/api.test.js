@@ -260,9 +260,9 @@ test('xem trước link: file config hỏng hoặc thiếu khối share → tran
   assert.equal(errors.length, 2); // lỗi được ghi log, không âm thầm bỏ qua
 });
 
-test('trang gốc, link thiệp chung cũ, trang quản trị cũ và đường dẫn lạ → trang nhắc mở đúng link (404 HTML)', async () => {
+test('trang gốc, link thiệp chung cũ và đường dẫn lạ → trang nhắc mở đúng link (404 HTML)', async () => {
   const t = await boot();
-  for (const p of ['/', '/index.html', '/?t=ca-hai', '/ca-hai', '/CA-HAI/', '/admin/', '/khong-co', '/configs/ca-hai.config.js', '/config.js']) {
+  for (const p of ['/', '/index.html', '/?t=ca-hai', '/ca-hai', '/CA-HAI/', '/admin/khong-co.html', '/khong-co', '/configs/ca-hai.config.js', '/config.js']) {
     const res = await t.call(p);
     assert.equal(res.status, 404, p);
     assert.match(res.headers.get('content-type'), /text\/html/, p);
@@ -278,5 +278,130 @@ test('header bảo mật có mặt; POST vào đường dẫn lạ → 404', asy
   assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.equal(res.headers.get('x-powered-by'), null);
   assert.equal((await t.call('/khong-co', { method: 'POST' })).status, 404);
+  t.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Trang /admin đổi nhạc nền (08/12/2026)
+// ---------------------------------------------------------------------------------------------------------------------
+const KEY = 'mat-khau-thu-123';
+const auth = (k = KEY) => ({ Authorization: 'Bearer ' + k });
+const mp3 = (n = 4000) => { const b = Buffer.alloc(n, 7); b.write('ID3', 0, 'latin1'); return b; };   // đầu file MP3 có thẻ ID3
+const m4a = (n = 4000) => { const b = Buffer.alloc(n, 9); b.writeUInt32BE(32, 0); b.write('ftypM4A ', 4, 'latin1'); return b; };
+const upload = (t, body, headers = {}) => t.call('/api/admin/music', { method: 'PUT', headers: { ...auth(), 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('Bài hát cưới.mp3'), ...headers }, body });
+
+test('admin: trang /admin có CSP chặt, không cache; "/admin" chuyển sang "/admin/"', async () => {
+  const t = await boot({ adminKey: KEY });
+  const r = await t.call('/admin');
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get('location'), '/admin/');
+  const page = await t.call('/admin/');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Nhạc nền thiệp cưới/);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  assert.match(page.headers.get('content-security-policy'), /media-src 'self' blob:/);
+  assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.equal(page.headers.get('cache-control'), 'no-store');
+  assert.equal((await t.call('/admin/admin.js')).status, 200);
+  t.close();
+});
+
+test('admin: chưa đặt ADMIN_KEY → 503; sai mật khẩu → 401; đúng → 200 (chưa có bài riêng, có nhạc mặc định)', async () => {
+  const off = await boot();
+  assert.equal((await off.call('/api/admin/music', { headers: auth() })).status, 503);
+  off.close();
+  const t = await boot({ adminKey: KEY });
+  assert.equal((await t.call('/api/admin/music')).status, 401);
+  assert.equal((await t.call('/api/admin/music', { headers: auth('sai') })).status, 401);
+  const ok = await t.call('/api/admin/music', { headers: auth() });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('cache-control'), 'no-store');
+  const body = await ok.json();
+  assert.equal(body.custom, false);
+  assert.match(body.defaultSrc, /^https:\/\/upload\.wikimedia\.org\/.+\.mp3$/);
+  assert.equal(body.maxBytes, 15 * 1024 * 1024);
+  assert.equal((await t.call('/api/music')).status, 404); // chưa có bài tải lên
+  t.close();
+});
+
+test('admin: tải mp3 lên → trang thiệp dùng bài đó; phát được từng đoạn (iPhone); xoá → về nhạc mặc định', async () => {
+  const t = await boot({ adminKey: KEY });
+  const file = mp3(5000);
+  const up = await upload(t, file);
+  assert.equal(up.status, 200);
+  const meta = await up.json();
+  assert.equal(meta.custom, true);
+  assert.equal(meta.filename, 'Bài hát cưới.mp3');
+  assert.equal(meta.size, 5000);
+  assert.equal(meta.mime, 'audio/mpeg');
+  assert.match(meta.url, /^\/api\/music\?v=[0-9a-z]+$/);
+
+  // Cả 2 link thiệp đều được gắn link bài mới (dùng chung)
+  for (const p of ['/nha-trai', '/nha-gai']) {
+    const html = await (await t.call(p)).text();
+    const m = /window\.WEDDING_MUSIC_SRC = "([^"]+)";/.exec(html);
+    assert.ok(m, p);
+    assert.equal(new URL(m[1]).pathname + new URL(m[1]).search, meta.url, p);
+  }
+
+  // Phát cả bài
+  const full = await t.call(meta.url);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get('content-type'), 'audio/mpeg');
+  assert.equal(full.headers.get('accept-ranges'), 'bytes');
+  assert.match(full.headers.get('cache-control'), /immutable/);
+  assert.deepEqual(Buffer.from(await full.arrayBuffer()), file);
+  // Từng đoạn (Safari/iPhone hỏi "bytes=0-1" trước)
+  const part = await t.call(meta.url, { headers: { Range: 'bytes=0-1' } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), 'bytes 0-1/5000');
+  assert.deepEqual(Buffer.from(await part.arrayBuffer()), file.subarray(0, 2));
+  const tail = await t.call(meta.url, { headers: { Range: 'bytes=4990-' } });
+  assert.equal(tail.status, 206);
+  assert.equal(tail.headers.get('content-range'), 'bytes 4990-4999/5000');
+  assert.equal((await tail.arrayBuffer()).byteLength, 10);
+  const bad = await t.call(meta.url, { headers: { Range: 'bytes=9000-' } });
+  assert.equal(bad.status, 416);
+  assert.equal(bad.headers.get('content-range'), 'bytes */5000');
+  assert.equal((await t.call('/api/music')).headers.get('cache-control'), 'no-cache'); // không ?v= → luôn hỏi lại
+
+  // Bài mới thay bài cũ: link đổi
+  const up2 = await upload(t, m4a(6000), { 'X-File-Name': encodeURIComponent('C:\\nhac\\ban-moi.m4a') });
+  const meta2 = await up2.json();
+  assert.equal(meta2.filename, 'ban-moi.m4a'); // bỏ đường dẫn thư mục
+  assert.equal(meta2.mime, 'audio/mp4');
+  assert.notEqual(meta2.url, meta.url);
+  assert.match(await (await t.call('/nha-trai')).text(), new RegExp(meta2.url.replace(/[?]/g, '\\?')));
+
+  // Xoá → về nhạc mặc định, trang thiệp không còn gắn link
+  const del = await t.call('/api/admin/music', { method: 'DELETE', headers: auth() });
+  assert.equal(del.status, 200);
+  assert.equal((await del.json()).custom, false);
+  assert.doesNotMatch(await (await t.call('/nha-trai')).text(), /WEDDING_MUSIC_SRC/);
+  assert.equal((await t.call('/api/music')).status, 404);
+  t.close();
+});
+
+test('admin: từ chối file không phải nhạc, wav/ogg, file rỗng, file quá lớn, tải lên khi sai mật khẩu', async () => {
+  const t = await boot({ adminKey: KEY, musicMaxBytes: 10000 });
+  const text = await upload(t, Buffer.from('<html><script>alert(1)</script></html>'.padEnd(200, ' ')));
+  assert.equal(text.status, 415);
+  const wav = Buffer.alloc(100); wav.write('RIFF', 0, 'latin1'); wav.write('WAVE', 8, 'latin1');
+  assert.match((await (await upload(t, wav)).json()).message, /\.wav/);
+  const ogg = Buffer.alloc(100); ogg.write('OggS', 0, 'latin1');
+  assert.match((await (await upload(t, ogg)).json()).message, /iPhone/);
+  assert.equal((await upload(t, Buffer.alloc(0))).status, 415);
+  assert.equal((await upload(t, mp3(20000))).status, 413);
+  assert.equal((await upload(t, mp3(), auth('sai'))).status, 401);
+  assert.equal((await t.call('/api/admin/music', { method: 'DELETE' })).status, 401);
+  assert.equal((await t.call('/api/music')).status, 404); // không có gì được lưu
+  t.close();
+});
+
+test('admin: dò mật khẩu bị chặn sau nhiều lần sai (429), lần đúng không bị tính', async () => {
+  const t = await boot({ adminKey: KEY, adminRateLimit: { windowMs: 60000, limit: 3 } });
+  for (let i = 0; i < 5; i += 1) assert.equal((await t.call('/api/admin/music', { headers: auth() })).status, 200);
+  for (let i = 0; i < 3; i += 1) assert.equal((await t.call('/api/admin/music', { headers: auth('sai' + i) })).status, 401);
+  assert.equal((await t.call('/api/admin/music', { headers: auth('sai-nua') })).status, 429);
   t.close();
 });

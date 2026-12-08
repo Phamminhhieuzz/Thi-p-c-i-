@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light">
+  <title>Nhạc nền thiệp cưới — Quản trị</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif+Display:wght@300;400&display=swap">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <h1>Nhạc nền thiệp cưới</h1>
+      <p class="lead">Một bài dùng chung cho cả link Nhà Trai và Nhà Gái. Khách mở thiệp sau khi lưu sẽ nghe bài mới.</p>
+    </header>
+
+    <!-- Đăng nhập: mật khẩu là biến ADMIN_KEY đặt trên Render. Mật khẩu không bao giờ nằm trên địa chỉ trang. -->
+    <section id="login" class="card" hidden>
+      <form id="login-form" class="stack" novalidate>
+        <label for="key">Mật khẩu quản trị</label>
+        <input id="key" name="key" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn primary" id="login-btn">Vào trang quản trị</button>
+        <p id="login-msg" class="msg" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <div id="app" class="stack-lg" hidden>
+      <section class="card" aria-labelledby="now-title">
+        <h2 id="now-title">Đang phát</h2>
+        <p class="track" id="now-name">…</p>
+        <p class="meta" id="now-meta"></p>
+        <audio id="now-audio" controls preload="none"></audio>
+        <div class="row" id="reset-row" hidden>
+          <button type="button" class="btn ghost" id="reset-btn">Dùng lại nhạc mặc định</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="new-title">
+        <h2 id="new-title">Đổi bài khác</h2>
+        <p class="meta" id="limits">File .mp3 hoặc .m4a, tối đa 15 MB.</p>
+        <label class="btn picker" for="file">Chọn file nhạc</label>
+        <input id="file" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,.mp3,.m4a,.aac" class="visually-hidden">
+        <div id="picked" class="stack" hidden>
+          <p class="track" id="picked-name"></p>
+          <p class="meta" id="picked-meta"></p>
+          <audio id="picked-audio" controls preload="metadata"></audio>
+          <button type="button" class="btn primary" id="save-btn">Lưu làm nhạc nền</button>
+          <div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
+        </div>
+        <p id="msg" class="msg" role="status" hidden></p>
+      </section>
+
+      <nav class="links" aria-label="Xem thiệp">
+        <a href="/nha-trai" target="_blank" rel="noopener">Xem thiệp Nhà Trai</a>
+        <a href="/nha-gai" target="_blank" rel="noopener">Xem thiệp Nhà Gái</a>
+        <button type="button" class="linklike" id="logout-btn">Đăng xuất</button>
+      </nav>
+    </div>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>

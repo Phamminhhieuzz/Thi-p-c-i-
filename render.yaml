@@ -27,3 +27,7 @@ services:
       # nhưng lưu bằng SQLite tạm trên máy chủ và in cảnh báo (xem /api/health: "storage").
       - key: DATABASE_URL
         sync: false
+      # Mật khẩu trang /admin (cô dâu chú rể đổi nhạc nền, 08/12/2026). Không ghi vào file này: đặt ở Dashboard → Environment.
+      # Thiếu biến này thì trang /admin báo "đang tắt", thiệp vẫn chạy bình thường.
+      - key: ADMIN_KEY
+        sync: false

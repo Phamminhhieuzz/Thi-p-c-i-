@@ -5,7 +5,8 @@
 
   function initMusic() {
     var audio = $('#bgm'), btn = $('#music-btn');
-    var src = safeUrl((cfg.music || {}).src);
+    // Bài cô dâu chú rể tải lên ở trang /admin (máy chủ gắn vào trang) được ưu tiên; không có thì dùng nhạc trong file cấu hình
+    var src = safeUrl(window.WEDDING_MUSIC_SRC) || safeUrl((cfg.music || {}).src);
     var setUi = function (on) { btn.classList.toggle('is-playing', on); btn.setAttribute('aria-pressed', String(on)); };
     if (!src) { btn.hidden = true; return { play: function () {} }; }
     audio.volume = 0.8;

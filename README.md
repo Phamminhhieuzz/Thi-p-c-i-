@@ -32,7 +32,9 @@ Muốn lời chúc thật sự được lưu vào cơ sở dữ liệu khi chạ
 
 Hai đường dẫn đẹp này do backend phục vụ (`npm start` hoặc bản deploy). Kiểu cũ `/?t=nha-trai`, `/?t=nha-gai` vẫn chạy và được chuyển về link đẹp. Địa chỉ gốc `/`, link thiệp chung cũ `/ca-hai` và mọi đường dẫn lạ hiện trang nhắc khách mở đúng link được gửi.
 
-Mỗi link đọc file tương ứng trong `frontend/configs/` và có sổ lưu bút riêng. Lời chúc khách gửi hiện ngay, không cần duyệt (không còn trang quản trị).
+Mỗi link đọc file tương ứng trong `frontend/configs/` và có sổ lưu bút riêng. Lời chúc khách gửi hiện ngay, không cần duyệt.
+
+**Đổi nhạc nền:** cô dâu chú rể mở `/admin`, nhập mật khẩu (biến `ADMIN_KEY` đặt trên Render), chọn file `.mp3`/`.m4a` (tối đa 15 MB) rồi lưu — một bài dùng chung cho cả 2 link. Chi tiết: `backend/README.md`, mục "Trang /admin".
 
 ## Làm thiệp cho khách mới
 

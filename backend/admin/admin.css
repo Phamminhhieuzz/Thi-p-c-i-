@@ -1,0 +1,92 @@
+/* Trang quản trị nhạc nền — cùng tông với thiệp Nhà Trai (vàng đồng trên nền giấy), dùng tốt trên điện thoại */
+:root {
+  --paper: #fbf6ef;
+  --card: #fffdf9;
+  --ink: #3b2d24;
+  --muted: #73604f;
+  --accent: #8c5a2b;
+  --accent-ink: #fffaf3;
+  --soft: #f3e5d3;
+  --line: #e6d5bf;
+  --ok: #2f6b3a;
+  --bad: #a3262b;
+  --serif: "Noto Serif Display", Georgia, "Times New Roman", serif;
+  --sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+}
+.page { max-width: 520px; margin: 0 auto; padding: 40px 20px 56px; }
+
+.head { margin-bottom: 28px; }
+h1 {
+  margin: 0;
+  font: 300 clamp(34px, 9vw, 44px)/1.08 var(--serif);
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+.lead { margin: 12px 0 0; color: var(--muted); max-width: 40ch; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px 20px;
+}
+h2 { margin: 0 0 10px; font: 400 22px/1.2 var(--serif); }
+.stack > * + * { margin-top: 12px; }
+.stack-lg > * + * { margin-top: 18px; }
+.row { margin-top: 14px; }
+
+label { display: block; font-weight: 500; }
+input[type="password"] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+input[type="password"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+
+.track { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.meta { margin: 2px 0 12px; color: var(--muted); font-size: 14px; }
+audio { width: 100%; margin-top: 4px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 10px 18px;
+  border: 1px solid var(--accent); border-radius: 999px;
+  background: transparent; color: var(--accent);
+  font: 600 15px/1.2 var(--sans);
+  cursor: pointer; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn.primary { width: 100%; background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { border-color: var(--line); color: var(--muted); }
+.btn.ghost.confirm { border-color: var(--bad); color: var(--bad); }
+.btn.picker { width: 100%; background: var(--soft); border-color: var(--soft); color: var(--ink); }
+.btn:focus-visible, .linklike:focus-visible, .links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn[disabled] { opacity: .55; cursor: default; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.picker:has(+ #file:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.progress { height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s ease; }
+
+.msg { margin: 14px 0 0; font-size: 15px; }
+.msg.ok { color: var(--ok); }
+.msg.bad { color: var(--bad); }
+
+.links { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 4px 2px; font-size: 15px; }
+.links a, .linklike { color: var(--accent); }
+.linklike { margin-left: auto; padding: 0; border: 0; background: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .progress span { transition: none; } }
