@@ -54,10 +54,11 @@ function createApp({ db, repo: givenRepo, config }) {
     });
     app.get('/ca-hai', sendNotice); // link thiệp chung đã bỏ (12/2026)
 
-    // Ảnh/css/js/font cache 1 giờ (production); HTML và file config luôn phải kiểm tra lại (ETag) để sửa thông tin thiệp có hiệu lực ngay.
+    // Ảnh/font cache 1 giờ (production); HTML, css, js và file config luôn phải kiểm tra lại (ETag, không đổi thì trả 304)
+    // để bản sửa có hiệu lực ngay sau khi deploy — trước 08/12/2026 js/css cache 1 giờ nên máy đã mở thiệp vẫn chạy code cũ.
     const revalidate = (file) => {
       const rel = path.relative(config.frontendDir, file).split(path.sep);
-      return rel[0] === 'configs' || path.extname(file).toLowerCase() === '.html';
+      return rel[0] === 'configs' || ['.html', '.js', '.css'].includes(path.extname(file).toLowerCase());
     };
     app.use(express.static(config.frontendDir, {
       dotfiles: 'ignore',

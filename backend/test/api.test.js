@@ -153,12 +153,21 @@ test('CORS: chỉ origin được liệt kê mới có header cho phép', async 
   t.close();
 });
 
-test('cache: HTML và file config phải kiểm tra lại (no-cache); css/js/ảnh vẫn cache 1 giờ ở production', async () => {
+test('cache: HTML, css, js và file config phải kiểm tra lại (no-cache); ảnh vẫn cache 1 giờ ở production', async () => {
   const t = await boot({ env: 'production' });
   assert.equal((await t.call('/nha-trai')).headers.get('cache-control'), 'no-cache');
   assert.equal((await t.call('/configs/nha-trai.config.js')).headers.get('cache-control'), 'no-cache');
-  assert.equal((await t.call('/css/styles.css')).headers.get('cache-control'), 'public, max-age=3600');
-  assert.equal((await t.call('/js/main.js')).headers.get('cache-control'), 'public, max-age=3600');
+  assert.equal((await t.call('/css/styles.css')).headers.get('cache-control'), 'no-cache');
+  const js = await t.call('/js/features/autoscroll.js');
+  assert.equal(js.headers.get('cache-control'), 'no-cache');
+  const etag = js.headers.get('etag');
+  assert.ok(etag); // có ETag → lần sau trình duyệt hỏi lại, file không đổi thì nhận 304 (không tải lại)
+  // fetch của Node tự thêm "Cache-Control: no-cache" khi tự đặt If-None-Match → dùng http thuần như trình duyệt
+  const status304 = await new Promise((ok, fail) => {
+    const url = new URL(js.url);
+    require('node:http').get({ host: url.hostname, port: url.port, path: url.pathname, headers: { 'If-None-Match': etag } }, (res) => { res.resume(); ok(res.statusCode); }).on('error', fail);
+  });
+  assert.equal(status304, 304);
   const img = await t.call('/images/3K5A9059-720.jpg');
   assert.equal(img.status, 200);
   assert.equal(img.headers.get('content-type'), 'image/jpeg');
