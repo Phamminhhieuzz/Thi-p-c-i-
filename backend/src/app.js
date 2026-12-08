@@ -7,6 +7,7 @@ const apiRouter = require('./routes');
 const { createWishRepository } = require('./repositories/wishRepository');
 const { errorHandler, apiNotFound } = require('./middleware/errorHandler');
 const { securityHeaders } = require('./middleware/securityHeaders');
+const { renderIndex } = require('./sharePreview');
 
 // Link đẹp: 2 tên này mở đúng trang thiệp. Phải trùng bảng FILES trong frontend/index.html và tên file frontend/configs/<tên>.config.js.
 const PRETTY_LINKS = ['nha-trai', 'nha-gai'];
@@ -65,7 +66,7 @@ function createApp({ db, repo: givenRepo, config }) {
       setHeaders: (res, file) => { if (revalidate(file)) res.setHeader('Cache-Control', 'no-cache'); },
     }));
 
-    // Link đẹp /nha-trai, /nha-gai trả về chính index.html; trang tự đọc tên ở cuối đường dẫn để chọn thiệp (?t= cũ vẫn dùng được).
+    // Link đẹp /nha-trai, /nha-gai trả về chính index.html (đã chèn thẻ xem trước link); trang tự đọc tên ở cuối đường dẫn để chọn thiệp (?t= cũ vẫn dùng được).
     // Viết hoa/thường khác hoặc có "/" ở cuối thì chuyển 301 về dạng chuẩn: ảnh/css/js trong trang dùng đường dẫn tương đối
     // (ở "/nha-trai/" chúng sẽ bị tìm sai thư mục), còn Express mặc định coi các dạng đó là cùng một đường dẫn.
     for (const name of PRETTY_LINKS) {
@@ -75,7 +76,12 @@ function createApp({ db, repo: givenRepo, config }) {
           const q = req.originalUrl.indexOf('?');
           return res.redirect(301, canonical + (q === -1 ? '' : req.originalUrl.slice(q)));
         }
-        return res.sendFile('index.html', { root: config.frontendDir, headers: { 'Cache-Control': 'no-cache' } }, (err) => { if (err) next(err); });
+        // Chèn thẻ xem trước link (og:…) lấy từ khối share của configs/<tên>.config.js — Zalo/Messenger không chạy JS nên phải có sẵn trong HTML.
+        try {
+          const html = renderIndex(config.frontendDir, name, req.protocol + '://' + req.get('host'));
+          res.set('Cache-Control', 'no-cache').type('html');
+          return res.send(html);
+        } catch (err) { return next(err); }
       });
     }
 

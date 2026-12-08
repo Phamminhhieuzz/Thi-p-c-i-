@@ -206,6 +206,16 @@ window.WEDDING_CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
+  // 14b. XEM TRƯỚC LINK — khung ảnh + chữ hiện ra khi dán link vào Zalo / Messenger / Facebook
+  //     Máy chủ tự đọc khối này và chèn vào trang; sửa xong, ứng dụng chat có thể vẫn giữ bản cũ một thời gian.
+  // ---------------------------------------------------------------------------
+  share: {
+    title: "Minh Nguyệt & Đình Kết — Lễ Vu Quy", // Dòng tiêu đề đậm
+    description: "Trân trọng kính mời quý khách tới dự Tiệc cưới Nhà Gái lúc 16:00 Chủ Nhật 27/12/2026 tại Tư gia Nhà Gái.", // Dòng mô tả bên dưới
+    image: "images/share-nha-gai.jpg", // Ảnh ngang 1200×630 (để "" nếu không dùng ảnh)
+  },
+
+  // ---------------------------------------------------------------------------
   // 15. TỰ TRÔI — sau khi mở thiệp, trang tự cuộn chậm xuống cho khách xem.
   //     Chạm giữ màn hình (hoặc bấm giữ chuột) / đang nhập form / mở popup → dừng; thả tay → chạy tiếp.
   //     Khách vẫn vuốt tay bình thường và có nút ⏸ ở góc phải để tắt/bật. Máy bật "giảm chuyển động" thì tự tắt.

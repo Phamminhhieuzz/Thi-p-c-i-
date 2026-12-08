@@ -182,6 +182,48 @@ test('link đẹp: /nha-trai, /nha-gai mở trang thiệp; dạng chưa chuẩn 
   t.close();
 });
 
+test('xem trước link (Zalo/Messenger): /nha-trai, /nha-gai có sẵn tiêu đề, mô tả, ảnh og: tuyệt đối lấy từ khối share', async () => {
+  const t = await boot();
+  for (const [p, name, img] of [['/nha-trai', 'Đình Kết &amp; Minh Nguyệt — Lễ Thành Hôn', 'share-nha-trai.jpg'], ['/nha-gai', 'Minh Nguyệt &amp; Đình Kết — Lễ Vu Quy', 'share-nha-gai.jpg']]) {
+    const html = await (await t.call(p)).text();
+    assert.match(html, new RegExp('<title>' + name + '</title>'), p);
+    assert.match(html, new RegExp('<meta property="og:title" content="' + name + '" />'), p);
+    assert.match(html, /<meta property="og:description" content="Trân trọng kính mời[^"]+27\/12\/2026/, p);
+    assert.match(html, new RegExp('<meta property="og:url" content="http://127\\.0\\.0\\.1:\\d+' + p + '" />'), p);
+    const m = html.match(/<meta property="og:image" content="([^"]+)" \/>/);
+    assert.ok(m && m[1].endsWith('/images/' + img), p);
+    const res = await t.call(new URL(m[1]).pathname); // ảnh xem trước phải tải được
+    assert.equal(res.status, 200, m[1]);
+    assert.equal(res.headers.get('content-type'), 'image/jpeg');
+    assert.match(html, /<div id="cover"/, p); // trang thiệp vẫn nguyên vẹn
+  }
+  t.close();
+});
+
+test('xem trước link: file config hỏng hoặc thiếu khối share → trang vẫn mở, chỉ không có thẻ og:', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'thiep-'));
+  fs.mkdirSync(path.join(dir, 'configs'));
+  fs.copyFileSync(path.resolve(__dirname, '..', '..', 'frontend', 'index.html'), path.join(dir, 'index.html'));
+  fs.writeFileSync(path.join(dir, 'configs', 'nha-trai.config.js'), 'window.WEDDING_CONFIG = { share: { title: "A" ');
+  fs.writeFileSync(path.join(dir, 'configs', 'nha-gai.config.js'), 'window.WEDDING_CONFIG = {}; while (true) {}');
+  const t = await boot({ frontendDir: dir });
+  const errors = [];
+  const orig = console.error;
+  console.error = (...a) => errors.push(a.join(' '));
+  try {
+    for (const p of ['/nha-trai', '/nha-gai']) {
+      const res = await t.call(p);
+      assert.equal(res.status, 200, p);
+      const html = await res.text();
+      assert.doesNotMatch(html, /og:title/, p);
+      assert.match(html, /<div id="cover"/, p);
+    }
+  } finally { console.error = orig; t.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+  assert.equal(errors.length, 2); // lỗi được ghi log, không âm thầm bỏ qua
+});
+
 test('trang gốc, link thiệp chung cũ, trang quản trị cũ và đường dẫn lạ → trang nhắc mở đúng link (404 HTML)', async () => {
   const t = await boot();
   for (const p of ['/', '/index.html', '/?t=ca-hai', '/ca-hai', '/CA-HAI/', '/admin/', '/khong-co', '/configs/ca-hai.config.js', '/config.js']) {
