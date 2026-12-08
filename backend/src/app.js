@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const express = require('express');
 const cors = require('cors');
 const apiRouter = require('./routes');
@@ -13,6 +14,32 @@ const { renderIndex } = require('./sharePreview');
 const PRETTY_LINKS = ['nha-trai', 'nha-gai'];
 // Trang nhắc "mở đúng link được gửi": trả cho trang gốc, link thiệp chung cũ (/ca-hai) và mọi đường dẫn lạ.
 const NOTICE_FILE = 'khong-tim-thay.html';
+
+/**
+ * Mã phiên bản gắn vào đường dẫn js/css trong trang thiệp (?v=…): mỗi lần deploy là đường dẫn mới, nên điện thoại đã
+ * mở thiệp trước đó cũng phải tải code mới ngay (không dùng lại bản cũ trong bộ nhớ đệm).
+ * Render cho sẵn RENDER_GIT_COMMIT; chạy trên máy thì lấy dấu vân tay nội dung các file js/css.
+ */
+function assetVersion(frontendDir) {
+  const commit = String(process.env.RENDER_GIT_COMMIT || '').trim();
+  if (/^[0-9a-f]{7,40}$/i.test(commit)) return commit.slice(0, 10);
+  const hash = crypto.createHash('sha1');
+  const walk = (dir) => {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    entries.sort((a, b) => a.name.localeCompare(b.name)).forEach((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (/\.(js|css)$/i.test(e.name)) hash.update(e.name).update(fs.readFileSync(full));
+    });
+  };
+  walk(path.join(frontendDir, 'js'));
+  walk(path.join(frontendDir, 'css'));
+  return hash.digest('hex').slice(0, 10);
+}
+// "./js/…/x.js", "./css/x.css" trong src/href → thêm ?v=<phiên bản>
+const withAssetVersion = (html, version) =>
+  html.replace(/(\s(?:src|href)=")(\.\/(?:js|css)\/[^"?#]+\.(?:js|css))"/g, (m, attr, url) => attr + url + '?v=' + version + '"');
 
 /**
  * Tạo ứng dụng Express (chưa listen) để dùng cho cả server thật lẫn test.
@@ -43,6 +70,7 @@ function createApp({ db, repo: givenRepo, config }) {
   app.use('/api', apiRouter({ repo, config }), apiNotFound);
 
   if (fs.existsSync(config.frontendDir)) {
+    const version = assetVersion(config.frontendDir);
     const sendNotice = (req, res, next) =>
       res.status(404).sendFile(NOTICE_FILE, { root: config.frontendDir, headers: { 'Cache-Control': 'no-cache' } }, (err) => { if (err) next(err); });
 
@@ -78,8 +106,9 @@ function createApp({ db, repo: givenRepo, config }) {
           return res.redirect(301, canonical + (q === -1 ? '' : req.originalUrl.slice(q)));
         }
         // Chèn thẻ xem trước link (og:…) lấy từ khối share của configs/<tên>.config.js — Zalo/Messenger không chạy JS nên phải có sẵn trong HTML.
+        // Đồng thời gắn ?v=<phiên bản> vào mọi đường dẫn js/css để bản deploy mới có hiệu lực ngay trên máy đã mở thiệp.
         try {
-          const html = renderIndex(config.frontendDir, name, req.protocol + '://' + req.get('host'));
+          const html = withAssetVersion(renderIndex(config.frontendDir, name, req.protocol + '://' + req.get('host')), version);
           res.set('Cache-Control', 'no-cache').type('html');
           return res.send(html);
         } catch (err) { return next(err); }

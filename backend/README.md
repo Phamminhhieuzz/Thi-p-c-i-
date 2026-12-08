@@ -71,6 +71,7 @@ Backend trả trang thiệp ở 2 đường dẫn **`/nha-trai`**, **`/nha-gai`*
 - Kiểu cũ `/?t=nha-trai`, `/index.html?t=nha-gai` → `301` về link đẹp.
 - **Xem trước link** (Zalo/Messenger/Facebook không chạy JS): trước khi trả `index.html`, `src/sharePreview.js` đọc khối `share` trong `frontend/configs/<tên>.config.js` và chèn `<title>`, `og:*`, `twitter:*` ngay sau dòng `<!-- XEM-TRUOC-LINK: … -->`. Link ảnh và URL là tuyệt đối theo tên miền khách đang mở (sau proxy cần `TRUST_PROXY` để ra `https`). Config hỏng hoặc thiếu `share` → trang vẫn mở bình thường, chỉ không có xem trước (lỗi in ra log).
 - `/`, `/ca-hai` (thiệp chung đã bỏ), `/admin/` và mọi đường dẫn GET/HEAD lạ → `404` kèm trang `frontend/khong-tim-thay.html` (nhắc khách mở đúng link được gửi). API lạ vẫn `404` JSON.
+- Trang thiệp gắn `?v=<phiên bản>` vào mọi đường dẫn `./js/…`, `./css/…` (Render: 10 ký tự đầu của `RENDER_GIT_COMMIT`; chạy trên máy: dấu vân tay nội dung js/css) → mỗi lần deploy, máy đã mở thiệp trước đó cũng tải code mới ngay.
 - Cache giống mọi file `.html`: `Cache-Control: no-cache` kèm ETag. Từ 08/12/2026 css và js cũng `no-cache` (không đổi thì máy chủ trả 304, không tải lại) để bản sửa có hiệu lực ngay sau deploy; ảnh vẫn cache 1 giờ khi chạy production.
 - Thêm tên mới = thêm vào `PRETTY_LINKS`, vào bảng `FILES` trong `index.html` và tạo `configs/<tên>.config.js`.
 

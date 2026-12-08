@@ -209,6 +209,33 @@ test('xem trước link (Zalo/Messenger): /nha-trai, /nha-gai có sẵn tiêu đ
   t.close();
 });
 
+test('phiên bản js/css: trang thiệp gắn ?v= vào mọi đường dẫn ./js và ./css; file vẫn tải được với ?v=', async () => {
+  const t = await boot();
+  const html = await (await t.call('/nha-trai')).text();
+  const scripts = [...html.matchAll(/\ssrc="(\.\/js\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(scripts.length > 20, 'phải có đủ các file js');
+  for (const src of scripts) assert.match(src, /\.js\?v=[0-9a-f]{10}$/, src);
+  assert.match(html, /href="\.\/css\/styles\.css\?v=[0-9a-f]{10}"/);
+  assert.doesNotMatch(html, /https:\/\/[^"]+\?v=[0-9a-f]{10}"/); // không đụng link ngoài (CDN)
+  const v = /\?v=([0-9a-f]{10})/.exec(html)[1];
+  const js = await t.call('/js/features/autoscroll.js?v=' + v);
+  assert.equal(js.status, 200);
+  assert.match(js.headers.get('content-type'), /javascript/);
+  t.close();
+});
+
+test('phiên bản js/css: trên Render dùng mã commit (RENDER_GIT_COMMIT)', async () => {
+  const old = process.env.RENDER_GIT_COMMIT;
+  process.env.RENDER_GIT_COMMIT = 'abcdef1234567890abcdef1234567890abcdef12';
+  try {
+    const t = await boot();
+    assert.match(await (await t.call('/nha-gai')).text(), /\.\/js\/main\.js\?v=abcdef1234"/);
+    t.close();
+  } finally {
+    if (old === undefined) delete process.env.RENDER_GIT_COMMIT; else process.env.RENDER_GIT_COMMIT = old;
+  }
+});
+
 test('xem trước link: file config hỏng hoặc thiếu khối share → trang vẫn mở, chỉ không có thẻ og:', async () => {
   const fs = require('node:fs');
   const os = require('node:os');
