@@ -224,8 +224,7 @@ window.WEDDING_CONFIG = {
   // 15. TỰ TRÔI — sau khi mở thiệp, trang tự cuộn chậm xuống cho khách xem.
   //     Chạm giữ màn hình (hoặc bấm giữ chuột) / đang nhập form / mở popup → dừng; thả tay → chạy tiếp.
   //     Khách vẫn vuốt tay bình thường và có nút ⏸ ở góc phải để tắt/bật. Máy bật "giảm chuyển động" thì tự tắt.
-  //     Từ 08/12/2026 trôi êm: tăng/giảm tốc từ từ, Chrome/Zalo Android trôi liền như video; máy chỉ cuộn được từng
-  //     điểm ảnh nguyên (một số iPhone) tự làm tròn tốc độ cho bước đều (60 Hz: 40 → 30).
+  //     Từ 08/12/2026 trôi êm: tăng/giảm tốc từ từ, trôi liền như video trên cả iPhone và Android.
   // ---------------------------------------------------------------------------
   autoScroll: {
     enabled: true, // true = bật · false = tắt hẳn (không hiện cả nút ⏸)
