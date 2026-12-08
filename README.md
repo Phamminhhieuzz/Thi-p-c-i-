@@ -34,7 +34,7 @@ Hai đường dẫn đẹp này do backend phục vụ (`npm start` hoặc bản
 
 Mỗi link đọc file tương ứng trong `frontend/configs/` và có sổ lưu bút riêng. Lời chúc khách gửi hiện ngay, không cần duyệt.
 
-**Đổi nhạc nền:** cô dâu chú rể mở `/admin`, nhập mật khẩu (biến `ADMIN_KEY` đặt trên Render), chọn file `.mp3`/`.m4a` (tối đa 15 MB) rồi lưu — một bài dùng chung cho cả 2 link. Chi tiết: `backend/README.md`, mục "Trang /admin".
+**Đổi nhạc nền:** cô dâu chú rể mở `/admin`, nhập mật khẩu (biến `ADMIN_KEY` — Render tự tạo, xem ở Dashboard → Environment), chọn file `.mp3`/`.m4a` (tối đa 15 MB) rồi lưu — một bài dùng chung cho cả 2 link. Chi tiết: `backend/README.md`, mục "Trang /admin".
 
 ## Làm thiệp cho khách mới
 

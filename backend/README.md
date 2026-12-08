@@ -57,7 +57,7 @@ Lỗi luôn trả JSON `{error, message}`: `400` sai dữ liệu (kèm `details`
 
 ## Trang /admin — đổi nhạc nền (08/12/2026)
 
-- Mở `https://<tên miền>/admin`, nhập mật khẩu = biến môi trường **`ADMIN_KEY`** (đặt ở Render → Environment; không ghi vào repo). Chưa đặt `ADMIN_KEY` thì trang báo đang tắt, thiệp vẫn chạy bình thường.
+- Mở `https://<tên miền>/admin`, nhập mật khẩu = biến môi trường **`ADMIN_KEY`**. Trên Render, `render.yaml` khai `generateValue: true` nên Render tự tạo một chuỗi ngẫu nhiên khi deploy (không ghi vào repo); xem / sao chép / đổi ở Dashboard → Environment. Không có biến này thì trang báo đang tắt, thiệp vẫn chạy bình thường.
 - Một bài **dùng chung cho cả 2 link** (chủ dự án chọn). Chọn file `.mp3` / `.m4a` trên điện thoại hoặc máy tính → nghe thử → **Lưu làm nhạc nền**; nút **Dùng lại nhạc mặc định** (bấm 2 lần để xác nhận) xoá bài đã tải.
 - Bài lưu trong bảng `music` (migration v5, SQLite + PostgreSQL; cột `slot` — hiện chỉ dùng `'chung'`). Máy chủ giữ sẵn bài trong bộ nhớ; trang `/nha-trai`, `/nha-gai` được gắn `window.WEDDING_MUSIC_SRC = "<origin>/api/music?v=…"` và `frontend/js/features/music.js` ưu tiên link này hơn `music.src` trong config (đọc CSDL chậm quá 2,5 giây thì lần đó dùng nhạc mặc định).
 - File được nhận diện theo nội dung (thẻ `ID3`/khung MP3, `ftyp` của M4A, ADTS của AAC), không tin đuôi file; `.wav`, `.ogg/.opus`, `.flac` bị từ chối kèm lý do. Tên file hiện trên trang được bỏ đường dẫn và ký tự điều khiển.
