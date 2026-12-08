@@ -11,7 +11,8 @@
  *  - Khi khách chạm / cuộn / mở popup / gõ chữ: phần đã trôi bằng transform được đổi thành vị trí cuộn thật trong cùng một
  *    khung hình (trang đứng yên đúng chỗ đang thấy), rồi khách thao tác bình thường.
  *  - Trình duyệt không có Web Animations API (rất cũ) thì dùng cách cũ: cuộn từng khung + bù phần lẻ bằng transform.
- *    Thêm ?troi=raf vào link để ép dùng cách cũ (so sánh), ?troi=xem để hiện bảng số đo ở góc trên (?troi=raf-xem: cả hai). */
+ *    Thêm ?troi=raf vào link để ép dùng cách cũ (so sánh).
+ *  - Chủ dự án thử trên iPhone 08/12/2026 13:57: "phát này mượt rồi" (cách cũ cuộn từng khung vẫn giật trên iPhone). */
 (function (W) {
   'use strict';
   var cfg = W.cfg, $ = W.$;
@@ -61,14 +62,12 @@
     }
 
     var html = document.documentElement;
-    var mode = query('troi');   // 'raf' = ép dùng cách cũ, 'xem' = hiện bảng số đo (ghép được: ?troi=raf-xem)
-    var useAnim = !!(main && typeof main.animate === 'function' && window.getComputedStyle) && mode.indexOf('raf') < 0;
+    var useAnim = !!(main && typeof main.animate === 'function' && window.getComputedStyle) && query('troi') !== 'raf'; // ?troi=raf = ép dùng cách cũ
     var userOff = false;        // khách bấm nút tắt
     var touching = false, mouseDown = false;
     var pausedUntil = 0;
     var started = false;
     var expectedY = null;       // vị trí cuộn do chính tự trôi đặt; khác đi = khách (hoặc trình duyệt) tự cuộn
-    var stats = { engine: useAnim ? 'animation' : 'raf', joins: 0, stops: 0 };
     var iconOn = btn.querySelector('[data-scroll-icon="on"]'), iconOff = btn.querySelector('[data-scroll-icon="off"]');
 
     function pauseFor(ms) { var t = now() + ms; if (t > pausedUntil) pausedUntil = t; }
@@ -122,7 +121,6 @@
       main.style.transform = tf(0);
       if (Math.abs(s) > 0.01) scrollToY(getY() + s);
       expectedY = getY();
-      stats.stops++;
     }
 
     // Tạo một đoạn trôi bắt đầu tại phần dịch `from` (điểm ảnh). fromRest = bắt đầu từ đứng yên (có tăng tốc)
@@ -182,7 +180,6 @@
         var old = anim;
         anim = next;
         old.cancel(); // huỷ đoạn cũ SAU khi đã có đoạn mới (cùng khung hình) → không lộ vị trí 0
-        stats.joins++;
       });
     }
 
@@ -279,22 +276,6 @@
     }, passive);
     btn.addEventListener('click', function () { userOff = !userOff; setUi(); if (userOff) stopNow(); });
     setUi();
-
-    // ?troi=xem → bảng số đo nhỏ ở góc trên (để kiểm tra trên điện thoại thật)
-    if (mode.indexOf('xem') >= 0) {
-      var box = document.createElement('div');
-      box.style.cssText = 'position:fixed;top:6px;left:6px;z-index:99;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font:12px/1.35 monospace;pointer-events:none;white-space:pre';
-      document.body.appendChild(box);
-      var frames = 0, long = 0, prev = 0, fps = 0, since = now();
-      (function meter(t) {
-        frames++; if (prev && t - prev > 34) long++; prev = t;
-        if (t - since >= 1000) { fps = Math.round(frames * 1000 / (t - since)); frames = 0; since = t; }
-        var ver = (/[?&]v=([^&]+)/.exec(((document.querySelector('script[src*="autoscroll"]') || {}).src) || '') || [])[1] || '?';
-        box.textContent = 'cách: ' + stats.engine + '  bản: ' + ver + '\nkhung/giây: ' + fps + '  khung trễ: ' + long +
-          '\nnối đoạn: ' + stats.joins + '  dừng: ' + stats.stops + '\ncuộn: ' + Math.round(getY()) + ' / ' + Math.round(maxY());
-        window.requestAnimationFrame(meter);
-      })(0);
-    }
 
     return {
       start: function () {
