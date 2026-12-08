@@ -20,6 +20,7 @@ backend/
 ├── src/
 │   ├── server.js            ← điểm vào: mở kho dữ liệu, listen, tắt êm khi Ctrl+C
 │   ├── app.js               ← lắp ráp Express (dùng chung cho server và test), kèm link đẹp /nha-trai · /nha-gai và trang nhắc mở đúng link
+│   ├── sharePreview.js      ← chèn thẻ xem trước link (og:…) vào index.html theo khối share của config
 │   ├── config.js            ← đọc biến môi trường
 │   ├── storage.js           ← chọn kho dữ liệu: có DATABASE_URL → PostgreSQL, không → SQLite
 │   ├── pgdb.js              ← kết nối PostgreSQL + migration (bảng schema_migrations)
@@ -68,6 +69,7 @@ Backend trả trang thiệp ở 2 đường dẫn **`/nha-trai`**, **`/nha-gai`*
 
 - Viết hoa khác (`/NHA-GAI`) hoặc có `/` ở cuối (`/nha-trai/`) → `301` về dạng chuẩn (giữ nguyên `?query`), vì ảnh/css/js trong trang dùng đường dẫn tương đối.
 - Kiểu cũ `/?t=nha-trai`, `/index.html?t=nha-gai` → `301` về link đẹp.
+- **Xem trước link** (Zalo/Messenger/Facebook không chạy JS): trước khi trả `index.html`, `src/sharePreview.js` đọc khối `share` trong `frontend/configs/<tên>.config.js` và chèn `<title>`, `og:*`, `twitter:*` ngay sau dòng `<!-- XEM-TRUOC-LINK: … -->`. Link ảnh và URL là tuyệt đối theo tên miền khách đang mở (sau proxy cần `TRUST_PROXY` để ra `https`). Config hỏng hoặc thiếu `share` → trang vẫn mở bình thường, chỉ không có xem trước (lỗi in ra log).
 - `/`, `/ca-hai` (thiệp chung đã bỏ), `/admin/` và mọi đường dẫn GET/HEAD lạ → `404` kèm trang `frontend/khong-tim-thay.html` (nhắc khách mở đúng link được gửi). API lạ vẫn `404` JSON.
 - Cache giống mọi file `.html`: `Cache-Control: no-cache` kèm ETag. Ảnh, css, js cache 1 giờ khi chạy production.
 - Thêm tên mới = thêm vào `PRETTY_LINKS`, vào bảng `FILES` trong `index.html` và tạo `configs/<tên>.config.js`.

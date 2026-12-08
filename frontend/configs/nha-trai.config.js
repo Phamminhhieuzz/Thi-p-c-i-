@@ -35,8 +35,11 @@ window.WEDDING_CONFIG = {
   // ---------------------------------------------------------------------------
   music: {
     // Link trực tiếp tới file .mp3. Để "" nếu không dùng nhạc (nút nhạc sẽ tự ẩn).
-    // Nhạc mẫu: "Canon in D Major" – Kevin MacLeod (incompetech.com), giấy phép CC BY 3.0 → nên thay bằng nhạc của khách.
-    src: "https://upload.wikimedia.org/wikipedia/commons/c/c6/Canon_in_D_Major_%28ISRC_USUAN1100301%29.mp3",
+    // Nhạc (chọn 08/12/2026): "Canon" – Pachelbel, dàn dây Strolling Strings của Ban nhạc Không quân Hoa Kỳ (2004), bản thu thật,
+    // 3 phút 49 giây, mở đầu nhẹ. Thuộc phạm vi công cộng (public domain) → dùng tự do, không bắt buộc ghi nguồn.
+    // Nguồn: https://commons.wikimedia.org/wiki/File:Canon_(2004)_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3
+    // Muốn đổi bài: dán link .mp3 khác vào đây (bài hát phổ biến thường có bản quyền — chỉ dùng file mình có quyền dùng).
+    src: "https://upload.wikimedia.org/wikipedia/commons/1/12/Canon_%282004%29_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3",
   },
 
   // ---------------------------------------------------------------------------
@@ -208,9 +211,21 @@ window.WEDDING_CONFIG = {
   },
 
   // ---------------------------------------------------------------------------
+  // 14b. XEM TRƯỚC LINK — khung ảnh + chữ hiện ra khi dán link vào Zalo / Messenger / Facebook
+  //     Máy chủ tự đọc khối này và chèn vào trang; sửa xong, ứng dụng chat có thể vẫn giữ bản cũ một thời gian.
+  // ---------------------------------------------------------------------------
+  share: {
+    title: "Đình Kết & Minh Nguyệt — Lễ Thành Hôn", // Dòng tiêu đề đậm
+    description: "Trân trọng kính mời quý khách tới dự Tiệc cưới Nhà Trai lúc 15:00 Chủ Nhật 27/12/2026 tại Cổng chính Thuỷ Lợi 2.", // Dòng mô tả bên dưới
+    image: "images/share-nha-trai.jpg", // Ảnh ngang 1200×630 (để "" nếu không dùng ảnh)
+  },
+
+  // ---------------------------------------------------------------------------
   // 15. TỰ TRÔI — sau khi mở thiệp, trang tự cuộn chậm xuống cho khách xem.
   //     Chạm giữ màn hình (hoặc bấm giữ chuột) / đang nhập form / mở popup → dừng; thả tay → chạy tiếp.
   //     Khách vẫn vuốt tay bình thường và có nút ⏸ ở góc phải để tắt/bật. Máy bật "giảm chuyển động" thì tự tắt.
+  //     Từ 08/12/2026 trôi êm: tăng/giảm tốc từ từ, Chrome/Zalo Android trôi liền như video; máy chỉ cuộn được từng
+  //     điểm ảnh nguyên (một số iPhone) tự làm tròn tốc độ cho bước đều (60 Hz: 40 → 30).
   // ---------------------------------------------------------------------------
   autoScroll: {
     enabled: true, // true = bật · false = tắt hẳn (không hiện cả nút ⏸)
